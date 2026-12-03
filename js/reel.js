@@ -12,8 +12,13 @@ const launch = document.getElementById('reel-launch');
 const frame = document.getElementById('reel-frame');
 const closeBtn = document.getElementById('reel-close');
 
-function buildPlayer() {
-  const id = (dialog.dataset.youtubeId || '').trim();
+const credit = dialog ? dialog.querySelector('.reel-credit') : null;
+const reelCredit = credit ? credit.innerHTML : '';
+
+// An opener may name its own video (data-src-mp4, data-poster); the dialog's
+// own data is the reel. Another video hides the reel's footage credit.
+function buildPlayer(src) {
+  const id = src ? '' : (dialog.dataset.youtubeId || '').trim();
   if (id) {
     const iframe = document.createElement('iframe');
     iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
@@ -27,12 +32,12 @@ function buildPlayer() {
   video.controls = true;
   video.playsInline = true;
   video.preload = 'auto';
-  video.poster = dialog.dataset.poster || '';
+  video.poster = (src && src.poster) || dialog.dataset.poster || '';
   const source = document.createElement('source');
-  source.src = dialog.dataset.srcMp4;
+  source.src = (src && src.mp4) || dialog.dataset.srcMp4;
   source.type = 'video/mp4';
   video.append(source);
-  const track = dialog.dataset.srcVtt;
+  const track = src ? '' : dialog.dataset.srcVtt;
   if (track) {
     const t = document.createElement('track');
     t.kind = 'captions'; t.srclang = 'en'; t.label = 'English'; t.src = track;
@@ -41,8 +46,14 @@ function buildPlayer() {
   return video;
 }
 
-function open() {
-  frame.replaceChildren(buildPlayer());
+function open(src) {
+  frame.replaceChildren(buildPlayer(src));
+  if (credit) {
+    credit.hidden = Boolean(src && !src.credit);
+    if (src && src.credit) credit.textContent = src.credit;
+    else if (!src) credit.innerHTML = reelCredit;
+  }
+  dialog.setAttribute('aria-label', (src && src.label) || 'Daniel Sambold, reel');
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
   const video = frame.querySelector('video');
@@ -65,7 +76,8 @@ if (dialog && launch && frame) {
     el.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      open();
+      const d = el.dataset;
+      open(d.srcMp4 ? { mp4: d.srcMp4, poster: d.poster, credit: d.credit, label: d.label } : undefined);
     });
   });
   closeBtn?.addEventListener('click', close);

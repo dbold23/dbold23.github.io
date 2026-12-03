@@ -41,18 +41,18 @@
     </script>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="css/variables.css?v=20261203d">
-    <link rel="stylesheet" href="css/base.css?v=20261203d">
-    <link rel="stylesheet" href="css/homescreen.css?v=20261203d">
-    <link rel="stylesheet" href="css/transitions.css?v=20261203d">
-    <link rel="stylesheet" href="css/path-forest.css?v=20261203d">
-    <link rel="stylesheet" href="css/path-ocean.css?v=20261203d">
-    <link rel="stylesheet" href="css/path-tech.css?v=20261203d">
-    <link rel="stylesheet" href="css/desktop-os.css?v=20261203d">
-    <link rel="stylesheet" href="css/path-mind.css?v=20261203d">
-    <link rel="stylesheet" href="css/shared.css?v=20261203d">
-    <link rel="stylesheet" href="css/responsive.css?v=20261203d">
-    <link rel="stylesheet" href="css/home2.css?v=20261203d">
+    <link rel="stylesheet" href="css/variables.css?v=20261203f">
+    <link rel="stylesheet" href="css/base.css?v=20261203f">
+    <link rel="stylesheet" href="css/homescreen.css?v=20261203f">
+    <link rel="stylesheet" href="css/transitions.css?v=20261203f">
+    <link rel="stylesheet" href="css/path-forest.css?v=20261203f">
+    <link rel="stylesheet" href="css/path-ocean.css?v=20261203f">
+    <link rel="stylesheet" href="css/path-tech.css?v=20261203f">
+    <link rel="stylesheet" href="css/desktop-os.css?v=20261203f">
+    <link rel="stylesheet" href="css/path-mind.css?v=20261203f">
+    <link rel="stylesheet" href="css/shared.css?v=20261203f">
+    <link rel="stylesheet" href="css/responsive.css?v=20261203f">
+    <link rel="stylesheet" href="css/home2.css?v=20261203f">
 
     <style>body { opacity: 0; transition: opacity 0.4s; } body.loaded { opacity: 1; }</style>
 
@@ -606,16 +606,12 @@
                 </figure>
                 <section class="rp-block">
                     <h4>Talk &amp; paper</h4>
-                    <!-- TODO: drop the recording at assets/mbari-final-presentation.{webm,mp4} and
-                             replace this line with:
-                        <video class="lazy-video" controls preload="none" width="1280" height="720"
-                               aria-label="Recording of the final internship presentation at MBARI">
-                            <source src="assets/mbari-final-presentation.webm" type="video/webm">
-                            <source src="assets/mbari-final-presentation.mp4" type="video/mp4">
-                        </video> -->
-                    <p class="rp-pending">Recording of the final presentation being added</p>
-                    <!-- TODO: swap for <a class="rp-link" href="URL" target="_blank" rel="noopener">Read the paper</a> -->
-                    <p class="rp-pending">Paper publishing to MBARI’s intern papers site, September 2026</p>
+                    <video class="rp-talk" controls preload="none" playsinline width="1114" height="720"
+                           poster="assets/mbari-final-presentation.jpg"
+                           aria-label="Recording of the final internship talk at MBARI, Accelerating Data Ingestion into the FathomNet Database">
+                        <source src="assets/mbari-final-presentation.mp4" type="video/mp4">
+                    </video>
+                    <a class="rp-link" href="https://www.mbari.org/wp-content/uploads/Sambold_Daniel.pdf" target="_blank" rel="noopener">Read the paper</a>
                 </section>
                 <div class="rp-tags">
                     <span class="tag">FathomNet</span>
@@ -806,7 +802,7 @@
                     <p class="rp-org">Aquaculture Lab, Moss Landing Marine Laboratories</p>
                     <h3 class="rp-title">Sustainable Urchin Aquaculture</h3>
                     <p class="rp-byline">Lead Technician &middot; Mentor: Dr. Luke Gardner</p>
-                    <p class="rp-dateline">Spring 2024 – Present &middot; Moss Landing, California</p>
+                    <p class="rp-dateline">Spring 2024 – Spring 2026 &middot; Moss Landing, California</p>
                 </header>
                 <section class="rp-abstract">
                     <h4>Abstract</h4>
@@ -897,7 +893,7 @@
                     <p class="rp-org">Jue Lab, CSUMB</p>
                     <h3 class="rp-title">Microbial Bioremediation</h3>
                     <p class="rp-byline">Research Assistant &middot; Mentor: Dr. Nathaniel Jue</p>
-                    <p class="rp-dateline">Spring 2025 – Present &middot; CSUMB</p>
+                    <p class="rp-dateline">Spring 2025 – Spring 2026 &middot; CSUMB</p>
                 </header>
                 <section class="rp-abstract">
                     <h4>Abstract</h4>
@@ -2894,7 +2890,7 @@
                 </ul>
             </div>
             <div class="resume-item">
-                <h4>Undergraduate Researcher, Ocean Predator Ecology Lab, CSUMB</h4>
+                <h4>Researcher, Ocean Predator Ecology Lab, CSUMB</h4>
                 <p class="resume-meta">Spring 2023 – Present | Mentor: Dr. Salvador Jorgensen</p>
                 <ul>
                     <li>Developed multiple computer vision pipelines for pose detection and automated shark morphometric analysis across 4,850 archival videos (661 GB, 2012–2026, 4 sites), reaching 0.96 box mAP50, with a SQLite backend structured around Darwin Core concepts.</li>
@@ -2906,7 +2902,7 @@
             </div>
             <div class="resume-item">
                 <h4>Research Assistant, Jue Lab, CSUMB</h4>
-                <p class="resume-meta">Spring 2025 – Present | Mentor: Dr. Nathaniel Jue</p>
+                <p class="resume-meta">Spring 2025 – Spring 2026 | Mentor: Dr. Nathaniel Jue</p>
                 <ul>
                     <li>Built a 11-stage automated analysis pipeline for TECAN plate reader data covering 92 bacterial strains across 6 experimental groups, assessing pesticide bioremediation potential.</li>
                     <li>Implemented modified Gompertz growth modeling, Haldane substrate inhibition kinetics, a HistGBT classifier for automated curve quality screening, and Bayesian hierarchical modeling with bootstrap confidence intervals; trained the curve-quality classifier on 480 synthetic and 85 audited real curves, then validated it against an independent 555-curve synthetic suite at 98.7% accuracy.</li>
@@ -2914,10 +2910,10 @@
             </div>
             <div class="resume-item">
                 <h4>Lead Technician, Aquaculture Lab, Moss Landing Marine Laboratories</h4>
-                <p class="resume-meta">Spring 2024 – Present | Mentor: Dr. Luke Gardner</p>
+                <p class="resume-meta">Spring 2024 – Spring 2026 | Mentor: Dr. Luke Gardner</p>
                 <ul>
-                    <li>Independently designing and managing two purple sea urchin (Strongylocentrotus purpuratus) aquaculture experiments, stocking density optimization and finishing feed roe enhancement, across the full lifecycle from hypothesis through manuscript; two manuscripts in review.</li>
-                    <li>Performing Texture Profile Analysis (TPA) to assess gonad quality and commercial viability; contributing to kelp forest restoration through sustainable urchin ranching.</li>
+                    <li>Independently designed and managed two purple sea urchin (Strongylocentrotus purpuratus) aquaculture experiments, stocking density optimization and finishing feed roe enhancement, across the full lifecycle from hypothesis through manuscript; two manuscripts in review.</li>
+                    <li>Performed Texture Profile Analysis (TPA) to assess gonad quality and commercial viability, contributing to kelp forest restoration through sustainable urchin ranching.</li>
                 </ul>
             </div>
             <h3>Selected Projects</h3>
@@ -2962,6 +2958,7 @@
             <h3>Presentations</h3>
             <div class="resume-item">
                 <ul>
+                    <li>Sambold, D. “Accelerating Data Ingestion into the FathomNet Database.” MBARI Summer Intern Symposium, August 2026, Moss Landing, CA.</li>
                     <li>Sambold, D., Gupta, I., &amp; Jorgensen, S. “Assessing Shark Body Condition.” Poster, NEPSS, March 2026, Newport, OR.</li>
                     <li>Sambold, D., &amp; Gardner, L. “Optimizing Urchin Aquaculture: Carotenoid Application &amp; Pellet Processing.” Aquaculture America, February 2026, Las Vegas, NV.</li>
                     <li>Sambold, D., Gupta, I., &amp; Jorgensen, S. “Assessing White Shark Body Condition.” Poster, Western Society of Naturalists, November 2025, San Diego, CA.</li>
@@ -3052,7 +3049,7 @@
                 </a>
             </div>
             <div class="footer-bottom">
-                <p>&copy; 2026 Daniel Sambold</p>
+                <p>&copy; <span id="footer-year">2026</span> Daniel Sambold</p>
                 <p class="footer-mission">Advancing Environmental Stewardship Through Science</p>
                 <p class="footer-meta">UROC Scholar ePortfolio | CSUMB</p>
             </div>
@@ -3060,6 +3057,6 @@
     </footer>
 
     <!-- JavaScript (ES Modules) -->
-    <script type="module" src="js/app.js?v=20261203d"></script>
+    <script type="module" src="js/app.js?v=20261203f"></script>
 </body>
 </html>

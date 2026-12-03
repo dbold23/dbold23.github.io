@@ -991,3 +991,17 @@ body:has(.home2.to-tech.leaving) { background: #000; }
   .ev-name { font-size: 0.98rem; }
   .ev-note { display: none; }
 }
+
+/* Research on desktop: the bubbles rise through the whole window, edge to
+   edge and from the bottom of the screen to the bar, instead of a 1240px
+   column with a hard floor two thirds of the way down */
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  .ocean-reef { width: 100%; padding: 0 clamp(0.5rem, 1.5vw, 1.5rem); box-sizing: border-box; }
+  .bubble-field {
+    --field-h: calc(100svh - 3.6rem - env(safe-area-inset-top, 0px));
+    --bubble: clamp(5.2rem, 11.5vw, 13rem);
+    margin: calc(3.6rem + env(safe-area-inset-top, 0px)) auto 0;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 97%, transparent 100%);
+  }
+}

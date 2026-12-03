@@ -1477,3 +1477,15 @@
   object-fit: contain;
   background: #0D2A2E;
 }
+
+/* Recorded talk inside a research panel */
+.rp-talk {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1114 / 720;
+  margin: 0 0 1.1rem;
+  border: 1px solid var(--rp-rule);
+  border-radius: 4px;
+  background: #04102a;
+}

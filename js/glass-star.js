@@ -249,6 +249,48 @@ function feel(dt, crawl) {
   }
 }
 
+// ---- Shoving the project bubbles ----
+//
+// Where the star's arms overlap a project bubble, the bubble is pushed out to
+// the edge of the arms and eased back once the star moves on. It uses the
+// individual `translate` property, which composes with the rise and sway
+// animations that own `transform`, so the bubble keeps drifting while it is
+// nudged.
+const pushes = new Map();   // cell -> { x, y }
+function shove(dt, on) {
+  const cells = document.querySelectorAll('#bubble-field .bubble-cell');
+  const R = size * 0.5;
+  const k = Math.min(1, dt * 3);
+  cells.forEach((cell) => {
+    let p = pushes.get(cell);
+    if (!p) { p = { x: 0, y: 0 }; pushes.set(cell, p); }
+    let tx = 0;
+    let ty = 0;
+    if (on) {
+      const disc = cell.querySelector('.research-bubble') || cell;
+      const r = disc.getBoundingClientRect();
+      if (r.width) {
+        const br = r.width / 2;
+        const cx = r.left + br - p.x;
+        const cy = r.top + br - p.y;
+        const dx = cx - st.x;
+        const dy = cy - st.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const overlap = R + br - d;
+        if (overlap > 0) { tx = (dx / d) * overlap; ty = (dy / d) * overlap; }
+      }
+    }
+    p.x += (tx - p.x) * k;
+    p.y += (ty - p.y) * k;
+    if (Math.abs(p.x) < 0.3 && Math.abs(p.y) < 0.3 && !tx && !ty) {
+      if (cell.style.translate) cell.style.translate = '';
+      p.x = 0; p.y = 0;
+      return;
+    }
+    cell.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`;
+  });
+}
+
 function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
 function step(dt) {
@@ -256,6 +298,7 @@ function step(dt) {
     st.wait -= dt;
     if (st.wait <= 0) planVisit();
     canvas.style.opacity = '0';
+    shove(dt, false);
     return false;
   }
 
@@ -290,9 +333,11 @@ function step(dt) {
     }
   }
 
+  const free = 1 - st.alarm;
+
   st.spin += st.spinRate * dt * (crawl ? 1 : 0.3);
-  blend('crawl', crawl * (1 - st.alarm), dt);
-  blend('rest', (1 - crawl) * (1 - st.alarm), dt);
+  blend('crawl', crawl * free, dt);
+  blend('rest', (1 - crawl) * free, dt);
   blend('arm_raise', st.alarm, dt);
   // Back to the bind pose first: a bone no clip drives would otherwise keep
   // every frame's extra bend and wind itself up
@@ -301,6 +346,7 @@ function step(dt) {
   feel(dt, crawl);
   star.root.rotation.z = st.spin;
 
+  shove(dt, true);
   canvas.style.opacity = '1';
   canvas.style.transform = `translate3d(${(st.x - size / 2).toFixed(1)}px, ${(st.y - size / 2).toFixed(1)}px, 0)`;
   return true;
@@ -317,6 +363,7 @@ function tick(now) {
 
 function hideNow() {
   if (canvas) canvas.style.opacity = '0';
+  shove(1, false);
   // Leaving the page mid-visit: start the next one fresh from a corner
   if (st.phase !== 'away') { st.phase = 'away'; st.wait = 8 + Math.random() * 8; }
 }

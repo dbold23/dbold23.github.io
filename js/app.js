@@ -329,6 +329,39 @@ function openTechFolder(folderId) {
   setTimeout(() => target.classList.remove('highlight'), 1200);
 }
 
+// ---- Latest items: what to open once the section is up ----
+function waitFor(test, ms = 4000) {
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    (function poll() {
+      const el = test();
+      if (el || performance.now() - t0 > ms) resolve(el);
+      else requestAnimationFrame(poll);
+    })();
+  });
+}
+
+async function openLatest(what) {
+  if (what === 'fathomnet') {
+    const b = await waitFor(() => document.querySelector('.research-bubble[data-panel="fathomnet"]'));
+    b?.click();
+  } else if (what === 'elasmo') {
+    // The Jorgensen Lab folder: an app in the dock on the desktop, an icon on
+    // the phone home screen. Whichever is showing.
+    const app = await waitFor(() => [...document.querySelectorAll('#path-tech [data-id="jorgensen"]')]
+      .find((el) => el.offsetParent !== null));
+    app?.click();
+    const file = await waitFor(() => {
+      const f = document.getElementById('file-elasmo');
+      return f && f.offsetParent !== null ? f : null;
+    });
+    if (file) {
+      if (!file.classList.contains('open')) file.querySelector(':scope > .file-toggle')?.click();
+      setTimeout(() => file.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    }
+  }
+}
+
 // ---- Event listeners ----
 function setupEvents() {
   // Corner hotspot clicks
@@ -339,6 +372,17 @@ function setupEvents() {
   });
   document.querySelectorAll('.corner-hotspot, .home-link').forEach((btn) => {
     btn.addEventListener('click', () => enterPath(btn.dataset.path));
+  });
+
+  // Latest: each item goes to the section it belongs to and then opens the
+  // thing itself, rather than leaving the visitor to find it
+  document.querySelectorAll('.h2-latest a[data-go]').forEach((a) => {
+    a.addEventListener('pointerenter', () => warmFirstScreen(a.dataset.go), { once: true });
+    a.addEventListener('click', async (e) => {
+      e.preventDefault();
+      await enterPath(a.dataset.go);
+      openLatest(a.dataset.then);
+    });
   });
 
   // Nav pill: home button

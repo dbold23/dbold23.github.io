@@ -29,7 +29,7 @@ const FAR_Z = -76;
 
 const SHARKS = [
   {
-    url: 'assets/models/white-shark.glb',
+    url: 'assets/models/white-shark.glb?v=92a',
     length: 17,
     // A white shark cruises: long body, slow deep beat, little of it up front
     swim: { amp: 0.052, waveK: 3.4, rate: 5.2, headBias: 0.05 },

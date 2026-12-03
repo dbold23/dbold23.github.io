@@ -41,17 +41,18 @@
     </script>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="css/variables.css?v=20261003b">
-    <link rel="stylesheet" href="css/base.css?v=20261003b">
-    <link rel="stylesheet" href="css/homescreen.css?v=20261003b">
-    <link rel="stylesheet" href="css/transitions.css?v=20261003b">
-    <link rel="stylesheet" href="css/path-forest.css?v=20261003b">
-    <link rel="stylesheet" href="css/path-ocean.css?v=20261003b">
-    <link rel="stylesheet" href="css/path-tech.css?v=20261003b">
-    <link rel="stylesheet" href="css/desktop-os.css?v=20261003b">
-    <link rel="stylesheet" href="css/path-mind.css?v=20261003b">
-    <link rel="stylesheet" href="css/shared.css?v=20261003b">
-    <link rel="stylesheet" href="css/responsive.css?v=20261003b">
+    <link rel="stylesheet" href="css/variables.css?v=20261203a">
+    <link rel="stylesheet" href="css/base.css?v=20261203a">
+    <link rel="stylesheet" href="css/homescreen.css?v=20261203a">
+    <link rel="stylesheet" href="css/transitions.css?v=20261203a">
+    <link rel="stylesheet" href="css/path-forest.css?v=20261203a">
+    <link rel="stylesheet" href="css/path-ocean.css?v=20261203a">
+    <link rel="stylesheet" href="css/path-tech.css?v=20261203a">
+    <link rel="stylesheet" href="css/desktop-os.css?v=20261203a">
+    <link rel="stylesheet" href="css/path-mind.css?v=20261203a">
+    <link rel="stylesheet" href="css/shared.css?v=20261203a">
+    <link rel="stylesheet" href="css/responsive.css?v=20261203a">
+    <link rel="stylesheet" href="css/home2.css?v=20261203a">
 
     <style>body { opacity: 0; transition: opacity 0.4s; } body.loaded { opacity: 1; }</style>
 
@@ -64,75 +65,54 @@
          HOMESCREEN HUB
          ============================================ -->
     <main id="main-content" tabindex="-1">
-    <section id="homescreen" class="homescreen">
+    <section id="homescreen" class="homescreen home2">
         <div class="hero-image-container">
-            <img src="assets/FinalHome.jpg" alt="Daniel Sambold"
+            <img src="assets/FinalHome.jpg" alt="Daniel Sambold, holding a surfboard on the coast"
                  class="hero-portrait"
                  fetchpriority="high" width="1600" height="1040"
                  onerror="this.src='assets/up close picture with ocean backgroun_compressed.jpg'">
-            <img src="assets/FinalHome-removebg-preview.png" alt="" class="hero-cutout" aria-hidden="true">
         </div>
+        <div class="h2-shade" aria-hidden="true"></div>
+        <div class="h2-tint" aria-hidden="true"></div>
 
-        <!-- Corner fallback tints (visible if using original photo) -->
-        <div class="corner-tint corner-tint-forest"></div>
-        <div class="corner-tint corner-tint-ocean"></div>
-        <div class="corner-tint corner-tint-tech"></div>
-        <div class="corner-tint corner-tint-mind"></div>
+        <header class="h2-top">
+            <div class="h2-actions">
+                <button class="h2-pill" type="button" onclick="document.getElementById('cv-toggle').click()">CV</button>
+                <a class="h2-pill h2-pill--gh" href="https://github.com/dbold23" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+                <a class="h2-pill h2-pill--mail" href="mailto:daniel.sambold@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><span>Contact</span></a>
+            </div>
+        </header>
 
-        <!-- Center name -->
-        <div class="hero-title">
-            <h1 class="hero-name">Daniel Sambold</h1>
-            <p class="hero-subtitle">Marine Scientist · Environmental Steward · Computational Biologist</p>
+        <aside class="h2-latest" aria-label="Latest updates">
+            <p class="h2-latest-head">Latest</p>
+            <ul>
+                <li><a href="#"><span class="h2-tag">Paper</span><span class="h2-item">MBARI research paper</span><time>Nov 2026</time></a></li>
+                <li><a href="#"><span class="h2-tag">Code</span><span class="h2-item">TerraMesh tour is live</span><time>Oct 2026</time></a></li>
+                <li><a href="#"><span class="h2-tag">Award</span><span class="h2-item">Top 5 on a Kaggle challenge</span><time>Oct 2026</time></a></li>
+            </ul>
+        </aside>
 
+        <div class="h2-bottom">
+            <nav class="h2-index" aria-label="Portfolio sections">
+                <button class="home-link" data-path="ocean" type="button">
+                    <span class="h2-label">Research</span>
+                    <span class="h2-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+                <button class="home-link" data-path="tech" type="button">
+                    <span class="h2-label">Technology</span>
+                    <span class="h2-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+                <button class="home-link" data-path="forest" type="button">
+                    <span class="h2-label">Conservation</span>
+                    <span class="h2-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+                <button class="home-link" data-path="mind" type="button">
+                    <span class="h2-label">About</span>
+                    <span class="h2-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+            </nav>
+            <h1 class="h2-name"><span>Daniel</span> <span>Sambold</span></h1>
         </div>
-
-        <!-- Four corner hotspots -->
-        <button class="corner-hotspot corner-forest" data-path="forest" aria-label="Explore Forest Conservation">
-            <svg class="corner-icon forest-grow-icon" viewBox="0 0 64 80" fill="none">
-                <ellipse class="fg-soil" cx="32" cy="76" rx="10" ry="2.5" fill="currentColor" opacity="0.25"/>
-                <rect class="fg-trunk" x="29.5" y="20" width="5" height="56" rx="2.5" fill="currentColor" opacity="0.6"/>
-                <path class="fg-sprout-l" d="M32 58 C24 52 18 48 16 42 C20 40 26 44 32 58Z" fill="currentColor" opacity="0.8"/>
-                <path class="fg-sprout-r" d="M32 58 C40 52 46 48 48 42 C44 40 38 44 32 58Z" fill="currentColor" opacity="0.8"/>
-                <path class="fg-canopy" d="M32 6 L22 22h4 L18 36h4 L14 50h36 L46 36h4 L40 22h4Z" fill="currentColor"/>
-            </svg>
-            <span class="corner-label">Conservation</span>
-            <div class="corner-glow"></div>
-        </button>
-
-        <button class="corner-hotspot corner-ocean" data-path="ocean" aria-label="Explore Research">
-            <svg class="corner-icon ocean-waves-icon" viewBox="0 0 64 64" fill="none">
-                <!-- Calm waves (default) -->
-                <path class="ow-wave ow-wave1" d="M2 26c5-4 10-4 16 0s11 4 16 0 11-4 16 0 9-4 14 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-                <path class="ow-wave ow-wave2" d="M2 34c5-3 10-3 16 0s11 3 16 0 11-3 16 0 9-3 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>
-                <path class="ow-wave ow-wave3" d="M2 42c5-2 10-2 16 0s11 2 16 0 11-2 16 0 9-2 14 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.35"/>
-                <!-- Splash droplets (hidden by default, appear on hover) -->
-                <circle class="ow-drop ow-drop1" cx="18" cy="20" r="2" fill="currentColor" opacity="0"/>
-                <circle class="ow-drop ow-drop2" cx="34" cy="16" r="1.5" fill="currentColor" opacity="0"/>
-                <circle class="ow-drop ow-drop3" cx="48" cy="18" r="1.8" fill="currentColor" opacity="0"/>
-                <circle class="ow-drop ow-drop4" cx="26" cy="14" r="1.2" fill="currentColor" opacity="0"/>
-                <circle class="ow-drop ow-drop5" cx="42" cy="12" r="1" fill="currentColor" opacity="0"/>
-                <!-- Foam streaks (hidden by default) -->
-                <path class="ow-foam ow-foam1" d="M8 30c2-1 4 0 6 1" stroke="currentColor" stroke-width="1" stroke-linecap="round" fill="none" opacity="0"/>
-                <path class="ow-foam ow-foam2" d="M36 28c3-1 5 1 7 2" stroke="currentColor" stroke-width="1" stroke-linecap="round" fill="none" opacity="0"/>
-            </svg>
-            <span class="corner-label">Research</span>
-            <div class="corner-glow"></div>
-        </button>
-
-        <button class="corner-hotspot corner-tech-board" data-path="tech" aria-label="Enter Technology & Data Science"></button>
-
-        <button class="corner-hotspot corner-tech" data-path="tech" aria-label="Enter Technology & Data Science">
-            <span class="corner-label"><span class="tech-label-inner">Technology</span></span>
-            <div class="corner-glow"></div>
-        </button>
-
-        <button class="corner-hotspot corner-mind" data-path="mind" aria-label="Explore About Me">
-            <span class="corner-label">About Me</span>
-            <div class="corner-glow"></div>
-        </button>
-
-        <!-- Ambient canvas -->
-        <canvas id="ambient-canvas" class="homescreen-canvas"></canvas>
     </section>
 
     <!-- ============================================
@@ -2605,17 +2585,23 @@
         <svg id="neural-svg" class="neural-bg" aria-hidden="true"></svg>
 
         <div class="path-content">
-            <div class="path-header fade-in">
-                <h2 class="path-title">Captain's Log</h2>
-                <p class="path-intro">The story behind the science: nine chapters, one thread</p>
-            </div>
+            <h2 class="visually-hidden">About me</h2>
 
             <!-- Captain's Log: full screen chapters -->
             <div class="log" id="log">
 
-                <div class="log-flyleaf" id="journal-flyleaf">
-                    <p class="flyleaf-inscription">"The frontier in marine science is not just about reaching new places, but about seeing what is already there in radically new ways."</p>
-                    <button class="flyleaf-open-btn" id="journal-open-btn">Open the Log</button>
+                <div class="log-flyleaf log-cover" id="journal-flyleaf">
+                    <img class="log-cover-img" src="assets/about-fish.jpg" alt="" aria-hidden="true">
+                    <div class="log-cover-shade" aria-hidden="true"></div>
+                    <svg class="lc-waves" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="lc-wave lc-w1" d="M0 120 Q 150 80 300 120 T 600 120 T 900 120 T 1200 120 T 1500 120 T 1800 120 V200 H0Z"/>
+                        <path class="lc-wave lc-w2" d="M0 140 Q 150 105 300 140 T 600 140 T 900 140 T 1200 140 T 1500 140 T 1800 140 V200 H0Z"/>
+                        <path class="lc-wave lc-w3" d="M0 160 Q 150 130 300 160 T 600 160 T 900 160 T 1200 160 T 1500 160 T 1800 160 V200 H0Z"/>
+                    </svg>
+                    <div class="log-cover-copy">
+                        <p class="log-cover-title"><span class="lc-line"><span>I build the tools</span></span> <span class="lc-line"><span>that let us</span></span> <span class="lc-line"><span class="lc-accent">see the ocean</span></span> <span class="lc-line"><span>in new ways.</span></span></p>
+                        <button class="log-cover-btn" id="journal-open-btn">Read my story <span aria-hidden="true">&rarr;</span></button>
+                    </div>
                 </div>
 
                 <div class="log-deck" id="log-deck" hidden>
@@ -3037,6 +3023,6 @@
     </footer>
 
     <!-- JavaScript (ES Modules) -->
-    <script type="module" src="js/app.js?v=20261003b"></script>
+    <script type="module" src="js/app.js?v=20261203a"></script>
 </body>
 </html>

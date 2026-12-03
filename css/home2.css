@@ -1,0 +1,732 @@
+/* ============================================
+   Homescreen v2 (mockup): conventional layout.
+   Photo full-bleed, a quiet top bar, a numbered section index,
+   and the name set huge across the bottom.
+   Desktop and phone are laid out separately below.
+   ============================================ */
+.home2 {
+  --h2-pad: clamp(16px, 3.2vw, 48px);
+  --h2-ink: #f4f1ea;
+  --h2-dim: rgba(244, 241, 234, 0.66);
+  --h2-line: rgba(244, 241, 234, 0.28);
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--h2-ink);
+}
+
+.home2 .hero-portrait { object-position: 55% 28%; }
+
+.h2-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(6, 12, 18, 0.55) 0%, rgba(6, 12, 18, 0) 18%),
+    linear-gradient(to top, rgba(6, 12, 18, 0.92) 0%, rgba(6, 12, 18, 0.7) 26%, rgba(6, 12, 18, 0) 55%);
+}
+
+/* ---- Top bar ---- */
+.h2-top {
+  position: absolute;
+  z-index: 2;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: calc(var(--h2-pad) * 0.6) var(--h2-pad);
+}
+.h2-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+.h2-pill {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--h2-ink);
+  text-decoration: none;
+  background: rgba(6, 12, 18, 0.25);
+  border: 1px solid var(--h2-line);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.h2-pill:hover, .h2-pill:focus-visible { background: rgba(244, 241, 234, 0.14); border-color: var(--h2-ink); }
+
+/* ---- Bottom block ---- */
+.h2-bottom {
+  position: absolute;
+  z-index: 2;
+  left: 0; right: 0; bottom: 0;
+  padding: 0 var(--h2-pad) calc(var(--h2-pad) * 0.35);
+}
+
+.h2-index {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0 clamp(12px, 2vw, 32px);
+}
+.home-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label arrow";
+  align-items: baseline;
+  column-gap: 0.6rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--h2-line);
+  padding: 0.9rem 0 1rem;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+.home-link::before {
+  content: "";
+  position: absolute;
+  top: -1px; left: 0;
+  height: 2px; width: 0;
+  background: var(--h2-ink);
+  transition: width 0.35s var(--ease-out);
+}
+.home-link:hover::before, .home-link:focus-visible::before { width: 100%; }
+.home-link:focus-visible { outline: none; }
+.h2-num { grid-area: num; font-size: 0.72rem; font-weight: 600; color: var(--h2-dim); font-variant-numeric: tabular-nums; }
+.h2-label { grid-area: label; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+.h2-desc { grid-area: desc; margin-top: 0.35rem; font-size: 0.82rem; line-height: 1.4; color: var(--h2-dim); }
+.h2-arrow { grid-area: arrow; font-size: 1rem; color: var(--h2-dim); transition: transform 0.25s var(--ease-out), color 0.25s; }
+.home-link:hover .h2-arrow, .home-link:focus-visible .h2-arrow { transform: translateX(4px); color: var(--h2-ink); }
+
+.h2-name {
+  margin: clamp(0.4rem, 1.5vw, 1.25rem) 0 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 11.25vw;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: var(--h2-ink);
+  /* pull the cap height down to the edge, like a footer wordmark */
+  margin-bottom: -0.04em;
+}
+.h2-name span { display: inline; }
+
+/* ---- Tablet: two-by-two index ---- */
+@media (max-width: 960px) and (min-width: 641px) {
+  .h2-index { grid-template-columns: repeat(2, 1fr); }
+  .h2-desc { display: none; }
+}
+
+/* ---- Phone: its own layout ----
+   Face kept in the top half, sections as a tight list,
+   name stacked on two lines and set to the full width. */
+@media (max-width: 640px) {
+  .home2 .hero-portrait { object-position: 57% 18%; }
+  .h2-shade {
+    background:
+      linear-gradient(to bottom, rgba(6, 12, 18, 0.6) 0%, rgba(6, 12, 18, 0) 16%),
+      linear-gradient(to top, rgba(6, 12, 18, 0.95) 0%, rgba(6, 12, 18, 0.88) 42%, rgba(6, 12, 18, 0) 68%);
+  }
+  .h2-bottom { padding: 0 16px 12px; }
+  .h2-index { grid-template-columns: 1fr; }
+  .home-link { padding: 0.8rem 0; }
+  .home-link:last-child { border-bottom: 1px solid var(--h2-line); }
+  .h2-label { font-size: 1.05rem; }
+  .h2-name {
+    margin-top: 0.9rem;
+    font-size: 19.4vw;
+    line-height: 0.84;
+    white-space: normal;
+  }
+  .h2-name span { display: block; }
+}
+
+/* Short phones (iPhone SE and similar): keep the face clear of the list */
+@media (max-width: 640px) and (max-height: 700px) {
+  .home-link { padding: 0.6rem 0; }
+  .h2-name { font-size: 17vw; margin-top: 0.7rem; }
+}
+
+/* ---- GitHub pill ---- */
+.h2-pill--gh { display: inline-flex; align-items: center; gap: 0.45rem; }
+
+/* ---- Latest feed ----
+   Desktop: a quiet panel on the right, over the surf.
+   Phone: only the newest item, as one line under the top bar. */
+.h2-latest {
+  position: absolute;
+  z-index: 2;
+  right: var(--h2-pad);
+  top: clamp(104px, 14vh, 150px);
+  width: min(320px, 26vw);
+  padding: 1.1rem 1.25rem 0.4rem;
+  background: rgba(8, 13, 19, 0.58);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  border-radius: 6px;
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.5);
+}
+.h2-latest-head {
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--h2-line);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--h2-ink);
+}
+.h2-latest ul { list-style: none; margin: 0; padding: 0; }
+.h2-latest li + li { border-top: 1px solid rgba(244, 241, 234, 0.1); }
+.h2-latest a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "item time" "tag tag";
+  row-gap: 0.2rem;
+  column-gap: 0.75rem;
+  padding: 0.75rem 0;
+  color: var(--h2-ink);
+  text-decoration: none;
+}
+.h2-item { grid-area: item; font-size: 0.93rem; font-weight: 500; line-height: 1.35; }
+.h2-latest time { grid-area: time; font-size: 0.72rem; color: var(--h2-dim); white-space: nowrap; padding-top: 0.15rem; }
+.h2-tag { grid-area: tag; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--h2-dim); }
+.h2-latest a:hover .h2-item, .h2-latest a:focus-visible .h2-item { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+@media (max-width: 960px) {
+  .h2-latest { width: 270px; }
+}
+@media (max-width: 640px) {
+  /* Contact buttons stacked down the right edge */
+  .h2-top { padding: 14px 16px 0; align-items: flex-start; }
+  .h2-actions { flex-direction: column; align-items: stretch; gap: 0.4rem; width: 104px; }
+  .h2-pill { text-align: center; justify-content: center; padding: 0.5rem 0.7rem; }
+  .h2-pill--gh { display: flex; }
+
+  /* Latest tucked into the top left, beside them */
+  .h2-latest {
+    left: 16px; right: calc(16px + 104px + 12px); width: auto;
+    top: 14px;
+    padding: 0.7rem 0.85rem;
+    border-radius: 12px;
+  }
+  .h2-latest-head { margin: 0 0 0.3rem; padding: 0; border: 0; font-size: 0.6rem; color: var(--h2-dim); }
+  .h2-latest li:not(:first-child) { display: none; }
+  .h2-latest a { display: flex; align-items: center; gap: 0.5rem; padding: 0; }
+  .h2-latest .h2-tag, .h2-latest time { display: none; }
+  .h2-item { font-size: 0.86rem; line-height: 1.3; }
+  .h2-latest a::after { content: "\2192"; margin-left: auto; color: var(--h2-dim); }
+}
+@media (max-width: 640px) { .home2 .h2-name span { display: block; } }
+
+/* ---- Leaving the homepage ----
+   Everything moves on one curve: the name sinks below the fold,
+   the links and panels fade down after it, the photo eases back. */
+.home2 .hero-portrait,
+.home2 .h2-name,
+.home2 .h2-index,
+.home2 .h2-top,
+.home2 .h2-latest {
+  transition:
+    transform 0.52s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.42s cubic-bezier(0.65, 0, 0.35, 1),
+    filter 0.52s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.home2.leaving .hero-portrait { transform: scale(1.05); filter: brightness(0.08) blur(3px); }
+.home2.leaving .h2-name { transform: translateY(70%); opacity: 0; }
+.home2.leaving .h2-index { transform: translateY(24px); opacity: 0; transition-delay: 0.04s; }
+.home2.leaving .h2-top { transform: translateY(-12px); opacity: 0; }
+.home2.leaving .h2-latest { transform: translateX(16px); opacity: 0; }
+.home2 .h2-bottom { overflow: hidden; }
+
+/* ---- Per-section signature on the way out ----
+   Same curve for all four; each adds one small cue of where you are going.
+   Research sinks like a dive, Conservation walks in toward the trees,
+   Technology powers down crisply, About drifts out slow and warm. */
+.h2-tint {
+  position: absolute; inset: 0; z-index: 1;
+  pointer-events: none; opacity: 0;
+  transition: opacity 0.52s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.home2.leaving .h2-tint { opacity: 0.55; }
+.home2.to-ocean .h2-tint  { background: linear-gradient(to bottom, rgba(10, 36, 99, 0.2), #0a2463); }
+.home2.to-forest .h2-tint { background: radial-gradient(ellipse at 22% 30%, rgba(26, 61, 46, 0.2), #1a3d2e 70%); }
+.home2.to-tech .h2-tint   { background: #0d0f1a; }
+.home2.to-mind .h2-tint   { background: linear-gradient(to top, #1c1420, rgba(120, 80, 60, 0.35)); }
+
+.home2.leaving.to-ocean .hero-portrait  { transform: scale(1.06) translateY(5%); filter: brightness(0.08) blur(4px); }
+.home2.leaving.to-forest .hero-portrait { transform: scale(1.16); transform-origin: 22% 30%; filter: brightness(0.08) blur(2px); }
+.home2.leaving.to-mind .hero-portrait   { transform: scale(1.03); filter: brightness(0.1) blur(8px) sepia(0.4); }
+.home2.to-mind .hero-portrait, .home2.to-mind .h2-name, .home2.to-mind .h2-tint { transition-duration: 0.7s; }
+
+/* ---- Captain's Log cover ----
+   Full-bleed photo, one title, one button. Same type as the homepage. */
+#path-mind { background: #0d0b0e; }
+#path-mind .neural-bg { display: none !important; }
+#path-mind:not(.log-open) .path-content { padding: 0; max-width: none; }
+.log-cover {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  height: 100svh;
+  min-height: 520px;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  animation: none;
+  text-align: left;
+}
+.log-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.log-cover-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(8, 8, 10, 0.5) 0%, rgba(8, 8, 10, 0) 22%),
+    linear-gradient(to top, rgba(8, 8, 10, 0.9) 0%, rgba(8, 8, 10, 0.55) 28%, rgba(8, 8, 10, 0) 58%);
+}
+.log-cover-copy {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem;
+  padding: 0 clamp(16px, 3.2vw, 48px) clamp(20px, 3vw, 40px);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.log-cover-title {
+  margin: 0;
+  max-width: 16ch;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 4.8vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: #f4f1ea;
+  text-wrap: balance;
+}
+.log-cover-btn {
+  flex-shrink: 0;
+  font: inherit; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #f4f1ea;
+  background: rgba(8, 8, 10, 0.3);
+  border: 1px solid rgba(244, 241, 234, 0.4);
+  border-radius: 999px;
+  padding: 0.8rem 1.4rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.log-cover-btn span { display: inline-block; transition: transform 0.25s; }
+.log-cover-btn:hover { background: rgba(244, 241, 234, 0.14); border-color: #f4f1ea; }
+.log-cover-btn:hover span { transform: translateX(3px); }
+@media (max-width: 640px) {
+  /* Phone: face in the top half, the line set on the dark lower half */
+  .log-cover-img { height: 62%; object-position: 50% 30%; }
+  .log-cover { background: #0d0b0e; }
+  .log-cover-shade {
+    height: 62%;
+    background:
+      linear-gradient(to bottom, rgba(8, 8, 10, 0.55) 0%, rgba(8, 8, 10, 0) 20%),
+      linear-gradient(to top, #0d0b0e 0%, rgba(13, 11, 14, 0) 40%);
+  }
+  .log-cover-copy { flex-direction: column; align-items: flex-start; gap: 1.4rem; padding: 0 16px 36px; }
+  .log-cover-title { font-size: 2.35rem; max-width: none; }
+}
+
+/* ---- Phone top, round 2 ----
+   Latest runs the full width; small buttons stack under it on the right;
+   the photo shifts so the face sits left of them. */
+@media (max-width: 640px) {
+  .home2 .hero-portrait { object-position: 64% 18%; }
+  .h2-latest { left: 16px; right: 16px; top: 14px; }
+  .h2-top { top: 108px; padding: 0 16px; }
+  .h2-actions { width: 84px; gap: 0.35rem; }
+  .h2-pill { font-size: 0.6rem; padding: 0.38rem 0.5rem; letter-spacing: 0.07em; }
+  .h2-pill--gh svg { width: 12px; height: 12px; }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .home2 .hero-portrait { object-position: 70% 16%; }
+}
+
+/* ---- Icon buttons ----
+   Desktop keeps the words; on phones GitHub and Contact become icons. */
+.h2-pill--mail { display: inline-flex; align-items: center; gap: 0.45rem; }
+@media (max-width: 640px) {
+  .h2-actions { width: auto; align-items: flex-end; gap: 0.45rem; }
+  .h2-pill--gh span, .h2-pill--mail span { display: none; }
+  .h2-pill--gh, .h2-pill--mail {
+    width: 42px; height: 42px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .h2-pill--gh svg, .h2-pill--mail svg { width: 21px; height: 21px; }
+  .h2-actions > .h2-pill:first-child { width: 42px; height: 42px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
+}
+@media (max-width: 640px) and (min-height: 760px) {
+  .log-cover-img, .log-cover-shade { height: 70%; }
+}
+
+/* ---- Technology: TV switch-off / switch-on ----
+   Off: the whole homepage collapses to a bright horizontal line, then to a
+   dot, then black. On: a line flashes and the screen opens out of it. */
+body:has(.home2.to-tech.leaving) { background: #000; }
+.home2.to-tech.leaving {
+  animation: crtOff 0.48s cubic-bezier(0.6, 0, 0.4, 1) forwards;
+  transform-origin: 50% 50%;
+}
+.home2.to-tech.leaving * { transition: none !important; }
+.home2.to-tech.leaving .h2-name,
+.home2.to-tech.leaving .h2-index,
+.home2.to-tech.leaving .h2-top,
+.home2.to-tech.leaving .h2-latest { transform: none; opacity: 1; }
+.home2.to-tech.leaving .hero-portrait { transform: none; filter: none; }
+.home2.to-tech.leaving .h2-tint { opacity: 0; }
+@keyframes crtOff {
+  0%   { transform: scale(1, 1);        filter: brightness(1); }
+  45%  { transform: scale(1, 0.004);    filter: brightness(3) saturate(0); }
+  80%  { transform: scale(0.004, 0.004); filter: brightness(6) saturate(0); }
+  100% { transform: scale(0, 0);        filter: brightness(0); }
+}
+.crt-on { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
+.crt-half { position: absolute; left: 0; right: 0; height: 50.5%; background: #000; }
+.crt-top { top: 0; animation: crtTop 0.42s 0.16s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.crt-bottom { bottom: 0; animation: crtBottom 0.42s 0.16s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.crt-line {
+  position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+  background: #fff;
+  box-shadow: 0 0 18px 4px rgba(180, 220, 255, 0.8);
+  transform: scaleX(0);
+  animation: crtLine 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes crtLine {
+  0%   { transform: scaleX(0); opacity: 1; }
+  25%  { transform: scaleX(1); opacity: 1; }
+  60%  { transform: scaleX(1) scaleY(6); opacity: 0.5; }
+  100% { transform: scaleX(1) scaleY(30); opacity: 0; }
+}
+@keyframes crtTop { to { transform: translateY(-100%); } }
+@keyframes crtBottom { to { transform: translateY(100%); } }
+
+/* ============================================
+   Technology on a phone: a phone home screen
+   ============================================ */
+.tech-phone { display: none; }
+@media (max-width: 640px) {
+  #path-tech .tech-phone {
+    display: flex; flex-direction: column;
+    position: absolute; inset: 0; z-index: 5;
+    padding: calc(env(safe-area-inset-top, 0px) + 92px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    font-family: 'Inter', system-ui, sans-serif; color: #fff;
+  }
+  /* The Mac parts step aside */
+  #path-tech .os-dock,
+  #path-tech .desktop-icons,
+  #path-tech .macos-menubar { display: none !important; }
+  #path-tech:not(.ph-term-open) .terminal-window { display: none !important; }
+  #path-tech .desktop-wallpaper { filter: brightness(0.75); }
+
+  .ph-status {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 26px 0; height: 40px;
+    font-size: 0.9rem; font-weight: 600; letter-spacing: -0.01em;
+    opacity: 0; /* the site nav sits here; the bar shows inside the Projects app */
+  }
+  .ph-glyphs { display: flex; gap: 6px; align-items: center; }
+  .ph-glyphs svg { fill: #fff; }
+  .ph-batt { width: 24px; height: 12px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 4px; padding: 1.5px; position: relative; }
+  .ph-batt span { display: block; height: 100%; width: 78%; background: #fff; border-radius: 1.5px; }
+
+  .ph-widget {
+    margin: 0 4px 26px;
+    padding: 16px 18px;
+    border-radius: 22px;
+    background: rgba(20, 24, 32, 0.35);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  }
+  .ph-w-date { font-size: 0.82rem; font-weight: 600; opacity: 0.85; }
+  .ph-w-time { font-size: 3.4rem; font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin-top: 4px; }
+
+  .ph-grid { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 22px; column-gap: 8px; }
+  .ph-app {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ph-icon {
+    width: 60px; height: 60px; border-radius: 15px; overflow: hidden;
+    display: grid; place-items: center;
+    box-shadow: 0 6px 16px -6px rgba(0,0,0,.55);
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+  .ph-icon img { width: 100%; height: 100%; object-fit: cover; }
+  .ph-icon.is-tile { background: #fff; }
+  .ph-icon.is-tile img { width: 78%; height: 78%; object-fit: contain; }
+  .ph-icon.is-term { background: linear-gradient(160deg, #2a2f3a, #0d1017); color: #5df2a0; font: 700 1.15rem/1 'SFMono-Regular', Menlo, Consolas, monospace; }
+  .ph-app.tapped .ph-icon, .ph-app:active .ph-icon { transform: scale(0.9); filter: brightness(0.8); }
+  .ph-label { font-size: 0.7rem; font-weight: 500; text-shadow: 0 1px 4px rgba(0,0,0,.6); max-width: 76px; text-align: center; line-height: 1.2; }
+
+  .ph-dots { margin-top: auto; display: flex; justify-content: center; gap: 7px; padding: 14px 0; }
+  .ph-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.4); }
+  .ph-dots span.on { background: #fff; }
+  .ph-dock {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 14px 10px; border-radius: 30px;
+    background: rgba(30, 34, 44, 0.42);
+    -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  }
+  .ph-home-indicator { width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.85); margin: 12px auto 0; }
+
+  /* Projects app: the terminal, full screen */
+  .ph-term-bar { display: none; }
+  #path-tech.ph-term-open .tech-phone > :not(.ph-term-bar):not(.ph-status) { visibility: hidden; }
+  #path-tech.ph-term-open .ph-term-bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    position: fixed; left: 0; right: 0; top: 84px; z-index: 30;
+    padding: 0 16px; height: 44px;
+    font-weight: 600; font-size: 0.95rem;
+    background: #0d1117; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .ph-back { justify-self: start; background: none; border: 0; color: #5ab0ff; font: inherit; font-weight: 500; font-size: 1rem; padding: 8px 0; cursor: pointer; }
+  #path-tech.ph-term-open .terminal-window {
+    display: block !important;
+    position: fixed !important; left: 0 !important; right: 0 !important; top: 128px !important; bottom: 0 !important;
+    width: auto !important; height: calc(100svh - 128px) !important; max-height: none !important; max-width: none !important; margin: 0 !important;
+    background: #0d1117 !important;
+    border-radius: 0 !important; z-index: 20; overflow: auto;
+    animation: phAppOpen 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #path-tech.ph-term-open .terminal-window .terminal-titlebar,
+  #path-tech.ph-term-open .terminal-window .window-titlebar { display: none; }
+  @keyframes phAppOpen { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+/* About cover on wide screens: the photo is portrait, so it takes the right
+   side whole instead of being cropped to a face, and the line sits on the left. */
+@media (min-width: 641px) {
+  .log-cover { background: #0d0b0e; }
+  .log-cover-img { left: auto; right: 0; width: 56%; object-position: 50% 32%; }
+  .log-cover-shade {
+    background:
+      linear-gradient(to right, #0d0b0e 0%, #0d0b0e 44%, rgba(13, 11, 14, 0) 60%),
+      linear-gradient(to top, rgba(13, 11, 14, 0.75) 0%, rgba(13, 11, 14, 0) 30%);
+  }
+  .log-cover-copy {
+    top: 0; right: auto; width: 46%;
+    flex-direction: column; align-items: flex-start; justify-content: center; gap: 2rem;
+    padding-left: clamp(24px, 5vw, 80px);
+  }
+  .log-cover-title { font-size: clamp(2.4rem, 4.2vw, 4.6rem); }
+}
+
+/* ---- About cover: the line, made louder ----
+   Bigger and tighter, "see the ocean" lit with a moving water gradient,
+   lines rising in one after another, slow waves along the bottom. */
+.log-cover-title { max-width: none; font-weight: 800; letter-spacing: -0.045em; line-height: 0.94; }
+.lc-line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.lc-line > span {
+  display: inline-block;
+  transform: translateY(105%);
+  animation: lcRise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.lc-line:nth-child(2) > span { animation-delay: 0.09s; }
+.lc-line:nth-child(3) > span { animation-delay: 0.18s; }
+.lc-line:nth-child(4) > span { animation-delay: 0.27s; }
+@keyframes lcRise { to { transform: none; } }
+.lc-accent {
+  background: linear-gradient(100deg, #7fe0ff 0%, #2f9bff 30%, #9ff3e4 55%, #2f9bff 80%, #7fe0ff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  animation: lcRise 0.9s 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) forwards, lcShimmer 7s linear infinite !important;
+}
+@keyframes lcShimmer { from { background-position: 0% 0; } to { background-position: 250% 0; } }
+.log-cover-btn { opacity: 0; animation: lcFade 0.6s 0.55s ease forwards; }
+@keyframes lcFade { to { opacity: 1; } }
+
+.lc-waves {
+  position: absolute; left: 0; bottom: 0; width: 200%; height: 26%;
+  pointer-events: none; z-index: 0;
+}
+.lc-wave { animation: lcDrift 18s linear infinite; }
+.lc-w1 { fill: rgba(47, 155, 255, 0.05); }
+.lc-w2 { fill: rgba(47, 155, 255, 0.07); animation-duration: 13s; animation-direction: reverse; }
+.lc-w3 { fill: rgba(127, 224, 255, 0.06); animation-duration: 9s; }
+@keyframes lcDrift { to { transform: translateX(-600px); } }
+.log-cover-copy { z-index: 1; }
+
+@media (min-width: 641px) {
+  .log-cover-copy { width: 62%; }
+  .log-cover-title { font-size: clamp(3rem, 6.4vw, 7.2rem); }
+  .log-cover::after {
+    content: ""; position: absolute; z-index: 0; pointer-events: none;
+    left: -10%; top: 15%; width: 60%; height: 70%;
+    background: radial-gradient(closest-side, rgba(47, 155, 255, 0.14), transparent);
+  }
+}
+@media (max-width: 640px) {
+  .log-cover-title { font-size: 3rem; }
+  .lc-waves { width: 300%; height: 18%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-line > span, .lc-accent, .log-cover-btn, .lc-wave { animation: none !important; transform: none; opacity: 1; }
+}
+
+/* ============================================
+   The story (Captain's Log chapters), restyled to match
+   ============================================ */
+#path-mind .log-deck { background: #0b0d10; }
+#path-mind .log-chapter-label,
+#path-mind .log-period { display: none; }
+#path-mind .log-scrim {
+  background:
+    linear-gradient(to top, rgba(8, 10, 14, 0.95) 0%, rgba(8, 10, 14, 0.72) 28%, rgba(8, 10, 14, 0.15) 60%, rgba(8, 10, 14, 0.4) 100%),
+    linear-gradient(to right, rgba(8, 10, 14, 0.82) 0%, rgba(8, 10, 14, 0.25) 48%, transparent 72%);
+}
+#path-mind .log-copy { font-family: 'Inter', system-ui, sans-serif; padding-bottom: clamp(7.5rem, 16vh, 10rem); }
+#path-mind .log-title {
+  margin: 0 0 1.1rem;
+  font-size: clamp(2.8rem, 7vw, 6.2rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  color: #f4f1ea;
+}
+#path-mind .log-chapter.is-current .log-title { animation: lcRiseIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#path-mind .log-chapter.is-current .log-narrative { animation: lcRiseIn 0.8s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes lcRiseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+#path-mind .log-chip { background: rgba(47, 155, 255, 0.18); border-color: rgba(127, 224, 255, 0.3); }
+#path-mind .log-sweep {
+  background: linear-gradient(90deg, transparent, #2f9bff, #fff, #2f9bff, transparent);
+  box-shadow: 0 0 24px 6px rgba(47, 155, 255, 0.5);
+}
+
+/* ---- Timeline ----
+   One line across the bottom with a stop for every chapter. The line fills
+   in blue up to where you are; the current stop glows and pulses. */
+#path-mind .log-nav { gap: 1.25rem; padding-bottom: clamp(1.1rem, 3.2vh, 2rem); font-family: 'Inter', system-ui, sans-serif; }
+#path-mind .log-rail {
+  position: relative;
+  gap: 0;
+  overflow: visible;
+  align-items: flex-start;
+  padding-top: 6px;
+}
+#path-mind .log-rail::before,
+#path-mind .log-rail::after {
+  content: ""; position: absolute; top: 12px; height: 2px; border-radius: 2px;
+  left: calc(100% / 18); right: calc(100% / 18);
+}
+#path-mind .log-rail::before { background: rgba(244, 241, 234, 0.18); }
+#path-mind .log-rail::after {
+  right: auto;
+  width: calc((100% - 100% / 9) * var(--p, 0));
+  background: linear-gradient(90deg, #7fe0ff, #2f9bff);
+  box-shadow: 0 0 12px rgba(47, 155, 255, 0.6);
+  transition: width 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+}
+#path-mind .log-rail li { flex: 1 1 0; display: flex; justify-content: center; position: relative; z-index: 1; }
+#path-mind .log-dot {
+  flex-direction: column; align-items: center; gap: 0.6rem;
+  padding: 0; background: none; border: 0; border-radius: 0;
+  font-size: 0.74rem; font-weight: 500; color: rgba(244, 241, 234, 0.5);
+}
+#path-mind .log-dot::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%;
+  background: #1a1d22; border: 2px solid rgba(244, 241, 234, 0.4);
+  transition: all 0.3s ease;
+}
+#path-mind .log-dot.is-past::before { background: #2f9bff; border-color: #2f9bff; }
+#path-mind .log-dot[aria-current="true"] { color: #fff; background: none; border: 0; }
+#path-mind .log-dot[aria-current="true"]::before {
+  width: 14px; height: 14px; margin-top: -2px;
+  background: #fff; border-color: #7fe0ff;
+  box-shadow: 0 0 0 0 rgba(127, 224, 255, 0.6);
+  animation: stopPulse 2s ease-out infinite;
+}
+#path-mind .log-dot:hover { color: #fff; background: none; }
+#path-mind .log-dot:hover::before { border-color: #fff; }
+#path-mind .log-dot-num { display: none; }
+@keyframes stopPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(127, 224, 255, 0.6); }
+  70%  { box-shadow: 0 0 0 10px rgba(127, 224, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(127, 224, 255, 0); }
+}
+#path-mind .log-arrow {
+  background: rgba(10, 14, 20, 0.55);
+  border-color: rgba(244, 241, 234, 0.3);
+}
+#path-mind .log-arrow:hover:not(:disabled) { background: rgba(47, 155, 255, 0.35); }
+#path-mind .log-arrow:focus-visible, #path-mind .log-dot:focus-visible { outline-color: #7fe0ff; }
+
+@media (max-width: 768px) {
+  #path-mind .log-nav { background: linear-gradient(to top, rgba(8, 10, 14, 0.97) 0%, rgba(8, 10, 14, 0.88) 55%, transparent 100%); }
+  #path-mind .log-rail { display: flex; padding-top: 0; }
+  #path-mind .log-rail::before, #path-mind .log-rail::after { top: 6px; }
+  #path-mind .log-dot-name { display: none; }
+  #path-mind .log-count { display: none; }
+  #path-mind .log-title { font-size: 2.9rem; margin-bottom: 0.9rem; }
+}
+
+/* ============================================
+   Movement on every next step
+   Whatever we want clicked or scrolled next keeps moving a little.
+   ============================================ */
+/* Homepage: section arrows take turns nudging right */
+@keyframes nudgeX { 0%, 70%, 100% { transform: translateX(0); } 80% { transform: translateX(6px); } 90% { transform: translateX(1px); } }
+.home2 .h2-arrow { animation: nudgeX 3.6s ease-in-out infinite; }
+.home2 .home-link:nth-child(2) .h2-arrow { animation-delay: 0.25s; }
+.home2 .home-link:nth-child(3) .h2-arrow { animation-delay: 0.5s; }
+.home2 .home-link:nth-child(4) .h2-arrow { animation-delay: 0.75s; }
+.home2 .home-link:hover .h2-arrow { animation: none; }
+@media (max-width: 640px) {
+  .h2-latest a::after { animation: nudgeX 3.6s 1s ease-in-out infinite; }
+}
+
+/* About cover: the button's arrow nudges and a ring breathes out of it */
+.log-cover-btn { position: relative; }
+.log-cover-btn span { animation: nudgeX 2.8s 1.2s ease-in-out infinite; }
+.log-cover-btn::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  border: 1px solid rgba(127, 224, 255, 0.7);
+  animation: ringOut 2.8s 1.2s ease-out infinite; opacity: 0; pointer-events: none;
+}
+@keyframes ringOut { 0% { opacity: 0.8; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(1.18, 1.45); } }
+
+/* Story: the next-chapter button pulses until you reach the end */
+#path-mind .log-next { position: relative; }
+#path-mind .log-next:not(:disabled) { animation: nudgeX 2.8s ease-in-out infinite; border-color: rgba(127, 224, 255, 0.6); }
+#path-mind .log-next:not(:disabled)::after {
+  content: ""; position: absolute; inset: -1px; border-radius: 50%;
+  border: 2px solid rgba(127, 224, 255, 0.7);
+  animation: ringOut 2.8s ease-out infinite; pointer-events: none;
+}
+
+/* Technology (desktop): the folder arrows in the tree take turns nudging */
+#path-tech .tree-folder:not(.open) > .folder-toggle > .folder-arrow { animation: nudgeX 4s ease-in-out infinite; }
+#path-tech .tree-folder:nth-of-type(2) > .folder-toggle > .folder-arrow { animation-delay: 0.3s; }
+#path-tech .tree-folder:nth-of-type(3) > .folder-toggle > .folder-arrow { animation-delay: 0.6s; }
+#path-tech .tree-folder:nth-of-type(4) > .folder-toggle > .folder-arrow { animation-delay: 0.9s; }
+#path-tech .tree-folder:nth-of-type(5) > .folder-toggle > .folder-arrow { animation-delay: 1.2s; }
+#path-tech .tree-folder:nth-of-type(6) > .folder-toggle > .folder-arrow { animation-delay: 1.5s; }
+
+/* Technology (phone): the app icons take turns giving a small hop */
+@keyframes appHop { 0%, 82%, 100% { transform: translateY(0); } 88% { transform: translateY(-6px); } 94% { transform: translateY(0); } }
+@media (max-width: 640px) {
+  .ph-grid .ph-app .ph-icon { animation: appHop 6s ease-in-out infinite; }
+  .ph-grid .ph-app:nth-child(2) .ph-icon { animation-delay: 0.6s; }
+  .ph-grid .ph-app:nth-child(3) .ph-icon { animation-delay: 1.2s; }
+  .ph-grid .ph-app:nth-child(4) .ph-icon { animation-delay: 1.8s; }
+  .ph-grid .ph-app:nth-child(5) .ph-icon { animation-delay: 2.4s; }
+  .ph-grid .ph-app:nth-child(6) .ph-icon { animation-delay: 3.0s; }
+  .ph-grid .ph-app:nth-child(7) .ph-icon { animation-delay: 3.6s; }
+  .ph-grid .ph-app:nth-child(8) .ph-icon { animation-delay: 4.2s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home2 .h2-arrow, .h2-latest a::after, .log-cover-btn span, .log-cover-btn::after,
+  #path-mind .log-next, #path-mind .log-next::after, #path-mind .log-dot::before,
+  #path-tech .folder-arrow, .ph-grid .ph-icon { animation: none !important; }
+}
+@media (max-width: 768px) {
+  #path-mind .log-copy > .log-title { margin-top: auto; }
+  #path-mind .log-copy { padding-top: 6.2rem; }
+}

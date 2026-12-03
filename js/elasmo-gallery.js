@@ -10,23 +10,23 @@ import { prefersReducedMotion } from './utils.js';
 
 const DIR = 'assets/models/elasmo/';
 
-// The full-detail builds, every clip. `featured` is what shows as chips; the
-// rest sit behind "All behaviours".
+// Only the calm, smooth behaviours are offered. No feeding or biting clips,
+// and none of the big dramatic set pieces.
 const SPECIES = [
   { key: 'white-shark', name: 'White shark', sci: 'Carcharodon carcharias',
-    featured: ['swim_thunniform', 'polaris_breach', 'spy_hop', 'side_roll', 'tail_slap', 'killing_bite', 'body_shudder'] },
+    featured: ['swim_thunniform', 'glide', 'burst', 'surface_swim', 'surface_arc', 'side_roll'] },
   { key: 'scalloped-hammerhead', name: 'Scalloped hammerhead', sci: 'Sphyrna lewini',
-    featured: ['swim_subcarangiform', 'corkscrew_left', 'head_shake', 'side_swim_left', 'bite', 'search_then_strike'] },
+    featured: ['swim_subcarangiform', 'glide', 'school_cruise', 'corkscrew_left', 'side_swim_left'] },
   { key: 'bat-ray', name: 'Bat ray', sci: 'Myliobatis californica',
-    featured: ['swim_myliobatid', 'glide', 'dig', 'jump', 'tail_strike', 'feed_crush'] },
+    featured: ['swim_myliobatid', 'glide', 'glide_turn_left', 'jump'] },
   { key: 'leopard-shark', name: 'Leopard shark', sci: 'Triakis semifasciata',
-    featured: ['swim_subcarangiform', 'glide', 'sharp_turn_left', 'turn_right'] },
+    featured: ['swim_subcarangiform', 'glide', 'turn_left'] },
   { key: 'blacktip-shark', name: 'Blacktip shark', sci: 'Carcharhinus limbatus',
-    featured: ['swim_carangiform', 'spinning_jump', 'c_start_left', 'chase_and_bite', 'rolling_display'] },
+    featured: ['swim_carangiform', 'glide', 'burst', 'ascent', 'descent'] },
   { key: 'round-stingray', name: 'Round stingray', sci: 'Urobatis halleri',
-    featured: ['swim_undulatory', 'bury', 'flee', 'tail_strike', 'tent'] },
+    featured: ['swim_undulatory', 'glide', 'glide_turn_left', 'bury'] },
   { key: 'pycnopodia', name: 'Sunflower sea star', sci: 'Pycnopodia helianthoides',
-    featured: ['crawl', 'hump_feed', 'righting', 'arm_raise'] },
+    featured: ['crawl', 'arm_raise', 'righting'] },
 ];
 
 // Layer clips are additive pieces (eyes, a jaw) meant to sit on top of
@@ -58,7 +58,6 @@ if (root) {
   let loader = null;
   let current = null;       // { key, model, mixer, clips, action, rootBone }
   let index = 0;
-  let showAll = false;
   let visible = false;
   let frame = null;
   let last = 0;
@@ -132,7 +131,6 @@ if (root) {
 
   async function select(i) {
     index = i;
-    showAll = false;
     const sp = SPECIES[i];
     nameEl.textContent = sp.name;
     sciEl.textContent = sp.sci;
@@ -184,7 +182,7 @@ if (root) {
     holder.add(model);
     scene.add(holder);
 
-    const clips = gltf.animations.filter((a) => !HIDE.test(a.name));
+    const clips = gltf.animations.filter((a) => !HIDE.test(a.name) && sp.featured.includes(a.name));
     const mixer = new THREE.AnimationMixer(model);
     current = { key: sp.key, holder, model, mixer, clips, action: null, rootBone, rest: new THREE.Vector3() };
     holder.updateMatrixWorld(true);
@@ -200,7 +198,7 @@ if (root) {
   function renderClips(sp) {
     clipsEl.innerHTML = '';
     const names = current.clips.map((a) => a.name);
-    const list = showAll ? names : sp.featured.filter((n) => names.includes(n));
+    const list = sp.featured.filter((n) => names.includes(n));
     list.forEach((n) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -210,14 +208,6 @@ if (root) {
       b.addEventListener('click', () => play(n));
       clipsEl.appendChild(b);
     });
-    if (names.length > list.length || showAll) {
-      const more = document.createElement('button');
-      more.type = 'button';
-      more.className = 'ev-clip ev-more';
-      more.textContent = showAll ? 'Fewer' : `All ${names.length} behaviours`;
-      more.addEventListener('click', () => { showAll = !showAll; renderClips(sp); markClip(); });
-      clipsEl.appendChild(more);
-    }
     markClip();
   }
 

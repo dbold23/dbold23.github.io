@@ -3,8 +3,8 @@
 // ============================================
 //
 // A WebGL volume that sits behind the research bubbles: a depth gradient with
-// light shafts, a few hundred real spheres rising through it, and the two shark
-// models making runs across the frame.
+// light shafts, a few hundred real spheres rising through it, and the lab's
+// rigged sharks and rays taking turns to cross the frame.
 //
 // Everything here is background. It never takes pointer events, it renders only
 // while the ocean path is on screen, and if the GPU refuses it the caller falls
@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/GLTFLoader.min.js';
+import { MeshoptDecoder } from 'three/addons/meshopt_decoder.module.js';
 
 import { prefersReducedMotion, isTouchDevice } from './utils.js';
 
@@ -27,28 +28,22 @@ const FOV = 55;
 const NEAR_Z = -7;            // bubbles never come closer than this
 const FAR_Z = -76;
 
+// The cast: the best-fitted rigs from the Jorgensen Lab elasmo pipeline (the
+// sculpted stand-ins stay out of the water), in the
+// light background build (fewer triangles, 1024 textures, only the swim, glide
+// and turn clips). Lengths are world units, not metres: they are what reads at
+// the depths each one swims, so the big sharks stay big and the rays stay low.
+const MODEL_DIR = 'assets/models/elasmo/bg/';
 const SHARKS = [
-  {
-    url: 'assets/models/white-shark.glb?v=92a',
-    length: 17,
-    // A white shark cruises: long body, slow deep beat, little of it up front
-    swim: { amp: 0.052, waveK: 3.4, rate: 5.2, headBias: 0.05 },
-    girth: 3.0,
-    speed: [10, 17],
-    rest: [1.8, 4.8],
-    depth: [-52, -17],
-  },
-  {
-    url: 'assets/models/leopard-shark.glb',
-    length: 8.5,
-    // A leopard shark is far more anguilliform — the whole body works
-    swim: { amp: 0.085, waveK: 5.0, rate: 7.4, headBias: 0.12 },
-    girth: 1.6,
-    speed: [8, 14],
-    rest: [1.4, 3.9],
-    depth: [-44, -13],
-  },
-];
+  { key: 'white-shark', clip: 'swim_thunniform', length: 17, speed: [10, 16], depth: [-52, -18], beat: 1.0 },
+  { key: 'leopard-shark', clip: 'swim_subcarangiform', length: 8.5, speed: [8, 13], depth: [-44, -13], beat: 1.0 },
+  { key: 'scalloped-hammerhead', clip: 'swim_subcarangiform', length: 12, speed: [9, 15], depth: [-50, -16], beat: 1.0 },
+  { key: 'bat-ray', clip: 'swim_myliobatid', length: 9, speed: [6, 10], depth: [-40, -14], beat: 0.8, ray: true },
+  { key: 'blacktip-shark', clip: 'swim_carangiform', length: 9.5, speed: [11, 17], depth: [-46, -14], beat: 1.1 },
+].map((c) => ({ ...c, url: MODEL_DIR + c.key + '.glb', rest: [5, 14] }));
+
+// Never more than this many in the water at once, whatever has loaded
+const MAX_ACTIVE = 2;
 
 // ---- State ----
 let renderer = null;
@@ -696,113 +691,65 @@ function createShafts() {
 // Sharks
 // ============================================================
 //
-// Neither model shipped an animation, so the swim is a travelling wave applied
-// in the vertex shader: lateral displacement growing towards the tail, and the
-// normal rotated to match so the light still sits right on the flank.
-
-function patchSwim(material, geometry, cfg) {
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox;
-  const zLen = box.max.z - box.min.z;
-
-  const uniforms = {
-    uTime: { value: 0 },
-    uAmp: { value: cfg.amp * zLen },
-    uWaveK: { value: cfg.waveK },
-    uRate: { value: cfg.rate },
-    uHead: { value: cfg.headBias },
-    uZHead: { value: box.max.z },
-    uZLen: { value: zLen },
-  };
-
-  material.customProgramCacheKey = () => 'ocean-swim';
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        /* glsl */ `
-        #include <common>
-        uniform float uTime, uAmp, uWaveK, uRate, uHead, uZHead, uZLen;
-        float swimBend, swimSlope;
-        `
-      )
-      // Runs before begin_vertex, so this is where both terms get computed
-      .replace(
-        '#include <beginnormal_vertex>',
-        /* glsl */ `
-        {
-          // 0 at the snout, 1 at the tip of the caudal fin
-          float s = clamp((uZHead - position.z) / uZLen, 0.0, 1.0);
-          float env = uHead + (1.0 - uHead) * s * s * (0.4 + 0.6 * s);
-          float ph = s * uWaveK - uTime * uRate;
-          swimBend = sin(ph) * uAmp * env;
-          // d(bend)/dz, for tilting the normal by the same amount the surface tilts
-          swimSlope = -cos(ph) * uAmp * env * uWaveK / uZLen;
-        }
-        #include <beginnormal_vertex>
-        {
-          float c = inversesqrt(1.0 + swimSlope * swimSlope);
-          float sn = swimSlope * c;
-          objectNormal = vec3(
-            objectNormal.x * c + objectNormal.z * sn,
-            objectNormal.y,
-            -objectNormal.x * sn + objectNormal.z * c
-          );
-        }
-        `
-      )
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `
-        #include <begin_vertex>
-        transformed.x += swimBend;
-        `
-      );
-  };
-  material.needsUpdate = true;
-  return uniforms;
-}
+// Each animal is a skinned rig with its own swim clip, driven by a mixer whose
+// speed follows how hard the animal is working along its path.
 
 function makeShark(gltf, cfg) {
   const model = gltf.scene;
 
-  let mesh = null;
-  model.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-  if (!mesh) return null;
+  let found = false;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    found = true;
+    // A skinned body's bounds are its bind pose; once the tail is working it
+    // can leave them, so the mesh would blink out at the edge of the frame
+    o.frustumCulled = false;
+    const m = o.material;
+    m.side = THREE.DoubleSide;   // the fins are single sheets
+    m.roughness = Math.min(1, (m.roughness ?? 1) * 0.9 + 0.25);
+    m.metalness = 0.05;
+  });
+  if (!found) return null;
 
-  const material = mesh.material;
-  material.side = THREE.DoubleSide;   // the fins are single sheets
-  material.roughness = Math.min(1, (material.roughness ?? 1) * 0.9 + 0.25);
-  material.metalness = 0.05;
-  const swim = patchSwim(material, mesh.geometry, cfg.swim);
-
-  // Normalise: centre on the origin, scale to a known length, +Z is the snout
+  // The rigs are built snout at the origin, body down +X, back up +Y. Swing
+  // that round so the snout is +Z, which is what lookAt() points along.
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   model.position.sub(center);
 
+  const turn = new THREE.Group();
+  turn.rotation.y = Math.PI / 2;
+  turn.add(model);
+
   const inner = new THREE.Group();
-  inner.scale.setScalar(cfg.length / size.z);
-  inner.add(model);
+  inner.scale.setScalar(cfg.length / size.x);
+  inner.add(turn);
 
   const pivot = new THREE.Group();
   pivot.add(inner);
   pivot.visible = false;
 
+  const mixer = new THREE.AnimationMixer(model);
+  const clip = THREE.AnimationClip.findByName(gltf.animations, cfg.clip) || gltf.animations[0];
+  const action = clip ? mixer.clipAction(clip) : null;
+  if (action) {
+    action.play();
+    // Start every animal at its own point in the beat
+    action.time = Math.random() * clip.duration;
+  }
+
   return {
     pivot,
-    swim,
+    mixer,
+    action,
     cfg,
     length: cfg.length,
-    girth: cfg.girth,
-    // Lateral half-span, read off the model rather than guessed — cfg.girth is
-    // the wake's reach and was never applied to the mesh. Running along x puts
-    // this span in world Z, so the far corner of the body sits in a slice of
-    // the frustum `reach` deeper than the centre does.
-    reach: (size.x / size.z) * cfg.length * 0.5 + cfg.swim.amp * cfg.length,
+    girth: cfg.length * (size.y / size.x) * 1.2,
+    // Lateral half-span, read off the model. Running along x puts this span in
+    // world Z, so the far corner of the body sits in a slice of the frustum
+    // `reach` deeper than the centre does.
+    reach: (size.z / size.x) * cfg.length * 0.5 + 0.06 * cfg.length,
     pos: new THREE.Vector3(0, 0, -1000),
     forward: new THREE.Vector3(0, 0, 1),
     speed: 0,
@@ -894,12 +841,21 @@ function planRun(shark) {
   shark.pivot.visible = true;
 }
 
-function updateShark(shark, dt, time, bubbleState) {
-  shark.swim.uTime.value = time;
+let lastKey = null;
 
+function updateShark(shark, dt, time, bubbleState) {
   if (shark.state === 'wait') {
     shark.wait -= dt;
-    if (shark.wait <= 0) planRun(shark);
+    if (shark.wait > 0) return;
+    // Wait your turn: a crowd of sharks reads as a screensaver, not water.
+    // And not the same animal twice running when there is a choice.
+    const active = sharks.filter((s) => s.state === 'run').length;
+    if (active >= MAX_ACTIVE || (shark.cfg.key === lastKey && sharks.length > 2)) {
+      shark.wait = 0.6 + Math.random() * 1.5;
+      return;
+    }
+    lastKey = shark.cfg.key;
+    planRun(shark);
     return;
   }
 
@@ -922,7 +878,10 @@ function updateShark(shark, dt, time, bubbleState) {
   const step = shark.curve.getLength() * (shark.u - prevU);
   shark.speed = dt > 0 ? step / dt : 0;
   // A faster beat when it is working, a lazier one on the glide
-  shark.swim.uRate.value = shark.cfg.swim.rate * (0.55 + shark.speed / shark.cfg.speed[1] * 0.6);
+  if (shark.action) {
+    shark.action.timeScale = shark.cfg.beat * (0.55 + shark.speed / shark.cfg.speed[1] * 0.6);
+  }
+  shark.mixer.update(dt);
 
   shark.pivot.position.copy(shark.pos);
   _look.copy(shark.pos).add(_tan);
@@ -931,7 +890,9 @@ function updateShark(shark, dt, time, bubbleState) {
 
   // Bank into the turn, plus a slow roll so it never reads as being on rails
   const turn = THREE.MathUtils.clamp(_tan.y * 2.2, -1, 1);
-  const target = -turn * 0.5 + Math.sin(time * 0.6 + shark.length) * 0.07;
+  // A ray flies flat: it pitches with the path, it does not lean into it
+  const lean = shark.cfg.ray ? 0.15 : 0.5;
+  const target = -turn * lean + Math.sin(time * 0.6 + shark.length) * 0.07;
   shark.bank += (target - shark.bank) * Math.min(1, dt * 2.4);
   shark.pivot.rotateZ(shark.bank);
 
@@ -1209,23 +1170,37 @@ export async function initOceanWater(canvas) {
 }
 
 function loadSharks() {
-  const loader = new GLTFLoader();
-  SHARKS.forEach((cfg, i) => {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Two now, the rest one at a time when the page is idle, so the water is
+  // never waiting on a cast of nine to download and parse
+  const queue = SHARKS.slice();
+  let order = 0;
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+
+  const next = () => {
+    const cfg = queue.shift();
+    if (!cfg || disposed) return;
+    const i = order++;
     loader.load(
       cfg.url,
       (gltf) => {
         if (disposed || !scene) return;
         const shark = makeShark(gltf, cfg);
-        if (!shark) return;
-        // Stagger them so the first two runs do not land together
-        shark.wait = 0.8 + i * 3.4;
-        scene.add(shark.pivot);
-        sharks.push(shark);
+        if (shark) {
+          // Stagger them so the first runs do not land together
+          shark.wait = i < 2 ? 0.8 + i * 3.4 : 2 + Math.random() * 10;
+          scene.add(shark.pivot);
+          sharks.push(shark);
+        }
+        if (i >= 1) idle(next, { timeout: 3000 });
       },
       undefined,
-      () => { /* one shark missing is not worth losing the water over */ }
+      // one shark missing is not worth losing the water over
+      () => { if (i >= 1) idle(next, { timeout: 3000 }); }
     );
-  });
+  };
+  next();
+  next();
 }
 
 export function resume() {

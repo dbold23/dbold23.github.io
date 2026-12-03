@@ -3,6 +3,8 @@
 // ============================================
 
 import { prefersReducedMotion } from './utils.js';
+import { pageOut, pageIn } from './transition-page.js';
+import './tech-phone.js';
 import { initLazyVideos, initFadeInObserver, observeNewFadeIns } from './effects.js';
 import { initHomescreen, destroyHomescreen } from './homescreen.js';
 import { initScrollManager, destroyScrollManager } from './scroll-manager.js';
@@ -96,42 +98,31 @@ async function enterPath(path, fromHistory = false) {
   scrollTopInstant();
   warmPathMedia(path);
 
-  // If coming from another path, exit it first
-  if (state.activePath) {
-    await exitCurrentPath();
-  }
-
-  // Set theme on body
-  document.body.setAttribute('data-active-path', path);
+  const fromHome = !state.activePath;
 
   // Load transition module
   const mod = await loadTransition(path);
 
-  // Run zoom + transition entrance simultaneously
-  if (!state.activePath) {
-    homescreen.classList.add('zooming', `zoom-${path}`);
+  // Smooth handoff: the homepage (or the current section) settles away,
+  // then the new section fades up in its place.
+  await pageOut({
+    homescreen,
+    fromHome,
+    path,
+    activeSection: fromHome ? null : document.getElementById(`path-${state.activePath}`),
+  });
 
-    // Start the path entrance at the same time as the zoom
-    // so branches/waves/etc overlay the zooming image seamlessly
-    const enterPromise = mod.enter ? mod.enter() : Promise.resolve();
-    const zoomPromise = new Promise((r) =>
-      setTimeout(r, prefersReducedMotion() ? 50 : 1200)
-    );
-
-    // Hide homescreen as soon as zoom finishes (before enter() resolves)
-    // This prevents the zoomed homescreen from flashing when the
-    // transition overlay fades out
-    zoomPromise.then(() => {
-      homescreen.style.display = 'none';
-    });
-
-    // Wait for both zoom and transition to finish
-    await Promise.all([enterPromise, zoomPromise]);
-
+  // Swap what is underneath
+  if (state.activePath) {
+    const old = document.getElementById(`path-${state.activePath}`);
+    await exitCurrentPath();
+    old?.getAnimations().forEach((an) => an.cancel());
+  }
+  document.body.setAttribute('data-active-path', path);
+  if (fromHome) {
+    homescreen.style.display = 'none';
+    homescreen.classList.remove('leaving', 'to-ocean', 'to-forest', 'to-tech', 'to-mind');
     destroyHomescreen();
-  } else {
-    // Switching between paths — just run the entrance
-    if (mod.enter) await mod.enter();
   }
 
   if (mod.start) mod.start();
@@ -162,6 +153,8 @@ async function enterPath(path, fromHistory = false) {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.path === path);
   });
+
+  pageIn(section, path);
 
   // Observe fade-in elements in the new path
   if (state.fadeObserver) observeNewFadeIns(state.fadeObserver);
@@ -234,7 +227,7 @@ async function goHome(fromHistory = false) {
 
   // Show homescreen
   homescreen.style.display = '';
-  homescreen.classList.remove('zooming', 'zoom-forest', 'zoom-ocean', 'zoom-tech', 'zoom-mind');
+  homescreen.classList.remove('leaving', 'to-ocean', 'to-forest', 'to-tech', 'to-mind', 'zooming', 'zoom-forest', 'zoom-ocean', 'zoom-tech', 'zoom-mind');
 
   // Re-init homescreen
   initHomescreen();
@@ -289,7 +282,7 @@ function openTechFolder(folderId) {
 // ---- Event listeners ----
 function setupEvents() {
   // Corner hotspot clicks
-  document.querySelectorAll('.corner-hotspot').forEach((btn) => {
+  document.querySelectorAll('.corner-hotspot, .home-link').forEach((btn) => {
     btn.addEventListener('click', () => enterPath(btn.dataset.path));
   });
 

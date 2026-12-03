@@ -60,6 +60,14 @@ if (dialog && launch && frame) {
     event.stopPropagation();
     open();
   });
+  // Other openers, such as the reel entry in the Latest list.
+  document.querySelectorAll('[data-reel-open]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      open();
+    });
+  });
   closeBtn?.addEventListener('click', close);
   dialog.addEventListener('close', () => frame.replaceChildren());
   // A click on the backdrop (the dialog element itself, outside the inner box) closes it.

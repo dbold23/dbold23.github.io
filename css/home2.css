@@ -233,10 +233,9 @@
 .home2 .h2-latest {
   transition:
     transform 0.52s cubic-bezier(0.65, 0, 0.35, 1),
-    opacity 0.42s cubic-bezier(0.65, 0, 0.35, 1),
-    filter 0.52s cubic-bezier(0.65, 0, 0.35, 1);
+    opacity 0.42s cubic-bezier(0.65, 0, 0.35, 1);
 }
-.home2.leaving .hero-portrait { transform: scale(1.05); filter: brightness(0.08) blur(3px); }
+.home2.leaving .hero-portrait { transform: scale(1.05); }
 .home2.leaving .h2-name { transform: translateY(70%); opacity: 0; }
 .home2.leaving .h2-index { transform: translateY(24px); opacity: 0; transition-delay: 0.04s; }
 .home2.leaving .h2-top { transform: translateY(-12px); opacity: 0; }
@@ -252,15 +251,15 @@
   pointer-events: none; opacity: 0;
   transition: opacity 0.52s cubic-bezier(0.65, 0, 0.35, 1);
 }
-.home2.leaving .h2-tint { opacity: 0.55; }
-.home2.to-ocean .h2-tint  { background: linear-gradient(to bottom, rgba(10, 36, 99, 0.2), #0a2463); }
-.home2.to-forest .h2-tint { background: radial-gradient(ellipse at 22% 30%, rgba(26, 61, 46, 0.2), #1a3d2e 70%); }
+.home2.leaving .h2-tint { opacity: 1; }
+.home2.to-ocean .h2-tint  { background: linear-gradient(to bottom, #071a44, #0a2463); }
+.home2.to-forest .h2-tint { background: radial-gradient(ellipse at 22% 30%, #12301f, #0f2a1e 70%); }
 .home2.to-tech .h2-tint   { background: #0d0f1a; }
-.home2.to-mind .h2-tint   { background: linear-gradient(to top, #1c1420, rgba(120, 80, 60, 0.35)); }
+.home2.to-mind .h2-tint   { background: linear-gradient(to top, #0d0b0e, #1a1418); }
 
-.home2.leaving.to-ocean .hero-portrait  { transform: scale(1.06) translateY(5%); filter: brightness(0.08) blur(4px); }
-.home2.leaving.to-forest .hero-portrait { transform: scale(1.16); transform-origin: 22% 30%; filter: brightness(0.08) blur(2px); }
-.home2.leaving.to-mind .hero-portrait   { transform: scale(1.03); filter: brightness(0.1) blur(8px) sepia(0.4); }
+.home2.leaving.to-ocean .hero-portrait  { transform: scale(1.06) translateY(5%); }
+.home2.leaving.to-forest .hero-portrait { transform: scale(1.16); transform-origin: 22% 30%; }
+.home2.leaving.to-mind .hero-portrait   { transform: scale(1.03); }
 .home2.to-mind .hero-portrait, .home2.to-mind .h2-name, .home2.to-mind .h2-tint { transition-duration: 0.7s; }
 
 /* ---- Captain's Log cover ----
@@ -378,13 +377,16 @@ body:has(.home2.to-tech.leaving) { background: #000; }
 .home2.to-tech.leaving .h2-top,
 .home2.to-tech.leaving .h2-latest { transform: none; opacity: 1; }
 .home2.to-tech.leaving .hero-portrait { transform: none; filter: none; }
-.home2.to-tech.leaving .h2-tint { opacity: 0; }
+.home2.to-tech.leaving .h2-tint { animation: crtGlow 0.48s ease-out forwards; z-index: 3; }
 @keyframes crtOff {
-  0%   { transform: scale(1, 1);        filter: brightness(1); }
-  45%  { transform: scale(1, 0.004);    filter: brightness(3) saturate(0); }
-  80%  { transform: scale(0.004, 0.004); filter: brightness(6) saturate(0); }
-  100% { transform: scale(0, 0);        filter: brightness(0); }
+  0%   { transform: scale(1, 1); }
+  45%  { transform: scale(1, 0.004); }
+  80%  { transform: scale(0.004, 0.004); }
+  100% { transform: scale(0, 0); }
 }
+/* The brightening is a white layer fading up, not a filter on the whole page */
+.home2.to-tech .h2-tint { background: #eaf6ff; }
+@keyframes crtGlow { 0% { opacity: 0; } 40% { opacity: 0.9; } 100% { opacity: 1; } }
 .crt-on { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
 .crt-half { position: absolute; left: 0; right: 0; height: 50.5%; background: #000; }
 .crt-top { top: 0; animation: crtTop 0.42s 0.16s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
@@ -729,4 +731,263 @@ body:has(.home2.to-tech.leaving) { background: #000; }
 @media (max-width: 768px) {
   #path-mind .log-copy > .log-title { margin-top: auto; }
   #path-mind .log-copy { padding-top: 6.2rem; }
+}
+
+/* ============================================
+   Top bar, in the new look
+   A full-width bar instead of the floating pill: name on the left as the
+   way home, plain section links with a line under the current one, CV on
+   the right. Phones get the name and a Menu button that opens the
+   sections full screen, set like the homepage list.
+   (The Technology desktop still folds the nav into its Mac menubar.)
+   ============================================ */
+.v2-nav:not(.in-menubar) {
+  top: 0; left: 0; right: 0; transform: none;
+  justify-content: space-between; gap: 2rem;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) clamp(16px, 3.2vw, 48px) 14px;
+  background: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.v2-nav:not(.in-menubar) .nav-home {
+  width: auto; height: auto; padding: 0; background: none; border: 0; border-radius: 0;
+  display: flex; align-items: center;
+}
+.v2-nav:not(.in-menubar) .nav-home svg { display: none; }
+/* The blur lives on a pseudo-element: a backdrop-filter on the nav itself
+   would trap the phone menu sheet (position: fixed) inside the bar. */
+.v2-nav:not(.in-menubar)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to bottom, rgba(6, 10, 14, 0.72), rgba(6, 10, 14, 0.35));
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  border-bottom: 1px solid rgba(244, 241, 234, 0.1);
+}
+.v2-nav.menu-open::before { opacity: 0; }
+.nav-wordmark { display: none; }
+.v2-nav:not(.in-menubar) .nav-wordmark {
+  display: inline;
+  font-weight: 800; font-size: 1.05rem; letter-spacing: -0.03em; text-transform: uppercase;
+  color: #f4f1ea;
+}
+.v2-nav:not(.in-menubar) .nav-home:hover { background: none; opacity: 0.8; }
+.v2-nav:not(.in-menubar) .nav-paths { gap: clamp(1rem, 2.4vw, 2.2rem); margin-left: auto; }
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn {
+  position: relative; padding: 0.35rem 0; background: none !important; border: 0;
+  font-size: 0.9rem; font-weight: 500; color: rgba(244, 241, 234, 0.62);
+}
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn-dot { display: none; }
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px;
+  background: #f4f1ea; transform: scaleX(0); transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn:hover { color: #f4f1ea; }
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn:hover::after { transform: scaleX(0.4); }
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn.active { color: #f4f1ea; }
+.v2-nav:not(.in-menubar) .nav-paths .nav-btn.active::after { transform: scaleX(1); }
+.v2-nav:not(.in-menubar) .nav-cv {
+  width: auto; height: auto; padding: 0.45rem 1rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em;
+  color: #f4f1ea; background: rgba(6, 12, 18, 0.25); border: 1px solid rgba(244, 241, 234, 0.3);
+}
+.v2-nav:not(.in-menubar) .nav-cv:hover { background: rgba(244, 241, 234, 0.14); border-color: #f4f1ea; }
+.nav-menu-btn, .nav-sheet { display: none; }
+.v2-nav.in-menubar .nav-wordmark, .v2-nav.in-menubar .nav-menu-btn, .v2-nav.in-menubar .nav-sheet { display: none !important; }
+
+@media (max-width: 640px) {
+  .v2-nav:not(.in-menubar) { padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; }
+  .v2-nav:not(.in-menubar) .nav-paths,
+  .v2-nav:not(.in-menubar) .nav-cv { display: none; }
+  .v2-nav:not(.in-menubar) .nav-wordmark { font-size: 1rem; }
+  .v2-nav:not(.in-menubar) .nav-menu-btn {
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    font: inherit; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #f4f1ea; background: rgba(6, 12, 18, 0.25);
+    border: 1px solid rgba(244, 241, 234, 0.3); border-radius: 999px;
+    padding: 0.5rem 0.9rem; position: relative; z-index: 2;
+  }
+  .nav-menu-btn i { width: 14px; height: 8px; position: relative; display: inline-block; }
+  .nav-menu-btn i::before, .nav-menu-btn i::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor;
+    transition: transform 0.3s ease, top 0.3s ease;
+  }
+  .nav-menu-btn i::before { top: 0; }
+  .nav-menu-btn i::after { top: 6.5px; }
+  .v2-nav.menu-open .nav-menu-btn i::before { top: 3.25px; transform: rotate(45deg); }
+  .v2-nav.menu-open .nav-menu-btn i::after { top: 3.25px; transform: rotate(-45deg); }
+  .v2-nav.menu-open .nav-wordmark { position: relative; z-index: 2; }
+
+  .v2-nav:not(.in-menubar) .nav-sheet:not([hidden]) {
+    display: flex; flex-direction: column;
+    position: fixed; inset: 0; z-index: 1;
+    padding: calc(env(safe-area-inset-top, 0px) + 96px) 16px 28px;
+    background: #080b0f;
+    animation: sheetIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes sheetIn { from { opacity: 0; } to { opacity: 1; } }
+  .nav-sheet .nav-sheet-link {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.05rem 0; background: none; border: 0; border-radius: 0;
+    border-top: 1px solid rgba(244, 241, 234, 0.16);
+    font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em; color: #f4f1ea;
+    opacity: 0; animation: sheetRow 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .nav-sheet .nav-sheet-link:nth-child(2) { animation-delay: 0.05s; }
+  .nav-sheet .nav-sheet-link:nth-child(3) { animation-delay: 0.1s; }
+  .nav-sheet .nav-sheet-link:nth-child(4) { animation-delay: 0.15s; border-bottom: 1px solid rgba(244, 241, 234, 0.16); }
+  @keyframes sheetRow { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .nav-sheet .nav-sheet-link, .nav-sheet .nav-sheet-link.active, .nav-sheet .nav-sheet-link:hover { background: none !important; box-shadow: none; }
+  .nav-sheet .nav-sheet-link.active { color: #7fe0ff; }
+  .nav-sheet .nav-sheet-link .nav-btn-label { display: inline; }
+  .nav-sheet-arrow { font-size: 1.3rem; color: rgba(244, 241, 234, 0.6); animation: nudgeX 3.6s 0.6s ease-in-out infinite; }
+  .nav-sheet-foot { margin-top: auto; display: flex; gap: 0.5rem; }
+  .nav-sheet-pill {
+    font: inherit; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #f4f1ea; text-decoration: none; background: none;
+    border: 1px solid rgba(244, 241, 234, 0.3); border-radius: 999px; padding: 0.6rem 1rem;
+  }
+}
+
+/* Balance the homepage on wide screens: Latest moves to the top left,
+   the CV / GitHub / Contact buttons stay top right. */
+@media (min-width: 641px) {
+  .h2-latest { right: auto; left: var(--h2-pad); top: calc(var(--h2-pad) * 0.6); }
+  .home2.leaving .h2-latest { transform: translateX(-16px); }
+}
+
+/* Keep the exit on the compositor: only transform and opacity move. */
+.home2 .hero-portrait, .home2 .h2-name, .home2 .h2-index, .home2 .h2-tint { will-change: transform, opacity; }
+.home2:not(.leaving) .h2-tint { will-change: auto; }
+/* The rising lines clip their own overflow; give the last letter's overhang
+   room so the "s" in "tools" is not shaved off. */
+.lc-line { padding-right: 0.12em; margin-right: -0.12em; }
+
+/* Story on wide screens: the words span the page instead of sitting in a
+   narrow column with dead space beside them. Title huge across the top,
+   the two paragraphs side by side, and the photo left brighter above. */
+@media (min-width: 1100px) {
+  #path-mind .log-copy { width: min(90vw, 1560px); padding-right: clamp(1.25rem, 5vw, 4.5rem); }
+  #path-mind .log-title { font-size: clamp(4rem, 9vw, 9rem); margin-bottom: 1.6rem; }
+  #path-mind .log-narrative { column-count: 2; column-gap: clamp(2.5rem, 4vw, 4.5rem); }
+  #path-mind .log-narrative p { font-size: 1.12rem; line-height: 1.7; break-inside: avoid; }
+  #path-mind .log-scrim {
+    background:
+      linear-gradient(to top, rgba(8, 10, 14, 0.96) 0%, rgba(8, 10, 14, 0.85) 34%, rgba(8, 10, 14, 0.25) 62%, rgba(8, 10, 14, 0.1) 80%, rgba(8, 10, 14, 0.45) 100%);
+  }
+}
+
+/* ---- Site-wide scroll cue ---- */
+.scroll-cue {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); z-index: 150;
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.6rem 1.1rem;
+  font: 600 0.72rem/1 'Inter', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #f4f1ea; background: rgba(6, 10, 14, 0.5);
+  border: 1px solid rgba(244, 241, 234, 0.3); border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  cursor: pointer;
+  opacity: 0; pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.scroll-cue.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); animation: cueBob 2s 0.4s ease-in-out infinite; }
+@keyframes cueBob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 7px); } }
+.scroll-cue svg { animation: cueChevron 2s ease-in-out infinite; }
+@keyframes cueChevron { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue.show, .scroll-cue svg { animation: none; } }
+
+/* The parallax tree layers are 110% wide and the fixed .forest-bg let them
+   spill past the right edge. On phones that widened the layout viewport to
+   406px, so the page zoomed out a little, could be dragged sideways, and the
+   fixed scroll cue sat below the visible screen. */
+.forest-bg { overflow: hidden; }
+/* Cards waiting to slide in sit 30px to the right, which also pushed past the
+   screen edge. clip (not hidden) so the sticky map above keeps working. */
+.forest-steps { overflow-x: clip; }
+
+/* Sunflower star crawling on the screen glass (js/glass-star.js). Its own
+   small canvas, moved by transform. Above the page, below the bar and the
+   scroll cue, and never in the way of a click. */
+.glass-star {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 140;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  will-change: transform;
+  filter: drop-shadow(0 10px 18px rgba(0, 10, 25, 0.45));
+}
+
+/* shark-rigs.glb: the lab model gallery (js/elasmo-gallery.js) */
+.elasmo-viewer { border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse 120% 90% at 50% 30%, #12395c 0%, #071a2e 60%, #030b16 100%); border: 1px solid rgba(255,255,255,0.08); }
+.ev-stage { position: relative; height: clamp(280px, 46vh, 460px); }
+.ev-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ev-canvas:active { cursor: grabbing; }
+.ev-title { position: absolute; left: 16px; top: 14px; pointer-events: none; display: flex; flex-direction: column; gap: 2px; font-family: 'Inter', sans-serif; }
+.ev-name { color: #fff; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+.ev-sci { color: rgba(255,255,255,0.55); font-size: 0.78rem; font-style: italic; }
+.ev-loading { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,0.7); font: 500 0.85rem 'Inter', sans-serif; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.ev-loading.show { opacity: 1; }
+.ev-next { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: rgba(3,12,24,0.6); color: #fff; font: 600 0.78rem 'Inter', sans-serif; cursor: pointer; transition: background .25s; }
+.ev-next:hover { background: rgba(61,157,217,0.35); }
+.ev-next span { display: inline-block; font-size: 1.1em; animation: nudgeX 3.2s ease-in-out infinite; }
+.ev-species, .ev-clips { display: flex; gap: 6px; padding: 10px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.ev-species::-webkit-scrollbar, .ev-clips::-webkit-scrollbar { display: none; }
+.ev-clips { flex-wrap: wrap; padding-bottom: 12px; }
+.ev-chip, .ev-clip { flex: none; padding: 0.32rem 0.75rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: rgba(255,255,255,0.7); font: 500 0.74rem 'Inter', sans-serif; white-space: nowrap; cursor: pointer; transition: all .25s; }
+.ev-chip:hover, .ev-clip:hover { color: #fff; border-color: rgba(255,255,255,0.35); }
+.ev-chip.active { background: var(--ocean-light, #3d9dd9); border-color: transparent; color: #fff; }
+.ev-clip { text-transform: capitalize; font-size: 0.7rem; color: rgba(255,255,255,0.6); }
+.ev-clip.active { color: #fff; border-color: var(--ocean-light, #3d9dd9); background: rgba(61,157,217,0.18); }
+.ev-more { border-style: dashed; text-transform: none; }
+.ev-note { margin-top: 0.7rem; font-size: 0.8rem; line-height: 1.55; color: rgba(255,255,255,0.6); }
+@media (prefers-reduced-motion: reduce) { .ev-next span { animation: none; } }
+
+/* On a phone the Research page keeps its Pause and info buttons bottom right,
+   and a centred cue ran into them. Move the cue to the left edge there. */
+@media (max-width: 640px) {
+  [data-active-path="ocean"] .scroll-cue { left: clamp(0.9rem, 2.5vw, 1.6rem); transform: translate(0, 12px); }
+  [data-active-path="ocean"] .scroll-cue.show { transform: translate(0, 0); animation-name: cueBobL; }
+}
+@keyframes cueBobL { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, 7px); } }
+
+/* Wordmark: one typeface, two weights, and a short rule in the colour of the
+   section you are in, so the bar says where you are without a subtitle */
+.v2-nav:not(.in-menubar) .nav-wordmark {
+  display: inline-flex; align-items: center; gap: 0.34em;
+  text-transform: none; letter-spacing: -0.02em; font-size: 1.12rem;
+}
+.v2-nav:not(.in-menubar) .nav-wordmark::before {
+  content: ""; width: 1.15em; height: 3px; border-radius: 2px; margin-right: 0.22em;
+  background: var(--wm-accent, #3d9dd9);
+  transition: background 0.5s ease, width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v2-nav:not(.in-menubar) .nav-home:hover .nav-wordmark::before { width: 1.6em; }
+.nw-first { font-weight: 300; opacity: 0.85; }
+.nw-last { font-weight: 800; }
+[data-active-path="ocean"] { --wm-accent: var(--ocean-light, #3d9dd9); }
+[data-active-path="forest"] { --wm-accent: var(--forest-light, #4a9b6a); }
+[data-active-path="tech"] { --wm-accent: var(--tech-cyan, #00d9ff); }
+[data-active-path="mind"] { --wm-accent: #5fb4e8; }
+@media (max-width: 640px) {
+  .v2-nav:not(.in-menubar) .nav-wordmark { font-size: 1.08rem; }
+}
+
+/* Model viewer on a phone: one swipeable row of behaviours, not a wall of
+   chips, with the edge fading out to say there is more */
+@media (max-width: 640px) {
+  .ev-stage { height: 52vh; min-height: 300px; }
+  .ev-clips { flex-wrap: nowrap; }
+  .ev-species, .ev-clips {
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    padding-right: 32px;
+  }
+  .ev-title { left: 14px; top: 12px; }
+  .ev-name { font-size: 0.98rem; }
+  .ev-note { display: none; }
 }

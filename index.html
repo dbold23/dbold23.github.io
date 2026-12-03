@@ -41,18 +41,18 @@
     </script>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="css/variables.css?v=20261203a">
-    <link rel="stylesheet" href="css/base.css?v=20261203a">
-    <link rel="stylesheet" href="css/homescreen.css?v=20261203a">
-    <link rel="stylesheet" href="css/transitions.css?v=20261203a">
-    <link rel="stylesheet" href="css/path-forest.css?v=20261203a">
-    <link rel="stylesheet" href="css/path-ocean.css?v=20261203a">
-    <link rel="stylesheet" href="css/path-tech.css?v=20261203a">
-    <link rel="stylesheet" href="css/desktop-os.css?v=20261203a">
-    <link rel="stylesheet" href="css/path-mind.css?v=20261203a">
-    <link rel="stylesheet" href="css/shared.css?v=20261203a">
-    <link rel="stylesheet" href="css/responsive.css?v=20261203a">
-    <link rel="stylesheet" href="css/home2.css?v=20261203a">
+    <link rel="stylesheet" href="css/variables.css?v=20261203b">
+    <link rel="stylesheet" href="css/base.css?v=20261203b">
+    <link rel="stylesheet" href="css/homescreen.css?v=20261203b">
+    <link rel="stylesheet" href="css/transitions.css?v=20261203b">
+    <link rel="stylesheet" href="css/path-forest.css?v=20261203b">
+    <link rel="stylesheet" href="css/path-ocean.css?v=20261203b">
+    <link rel="stylesheet" href="css/path-tech.css?v=20261203b">
+    <link rel="stylesheet" href="css/desktop-os.css?v=20261203b">
+    <link rel="stylesheet" href="css/path-mind.css?v=20261203b">
+    <link rel="stylesheet" href="css/shared.css?v=20261203b">
+    <link rel="stylesheet" href="css/responsive.css?v=20261203b">
+    <link rel="stylesheet" href="css/home2.css?v=20261203b">
 
     <style>body { opacity: 0; transition: opacity 0.4s; } body.loaded { opacity: 1; }</style>
 
@@ -129,12 +129,9 @@
     <nav class="v2-nav" id="path-nav" aria-label="Path navigation">
         <button class="nav-home" data-path="home" aria-label="Return to hub">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+            <span class="nav-wordmark"><span class="nw-first">Daniel</span><span class="nw-last">Sambold</span></span>
         </button>
         <div class="nav-paths">
-            <button class="nav-btn forest" data-path="forest" aria-label="Conservation">
-                <span class="nav-btn-dot"></span>
-                <span class="nav-btn-label">Conservation</span>
-            </button>
             <button class="nav-btn ocean" data-path="ocean" aria-label="Research">
                 <span class="nav-btn-dot"></span>
                 <span class="nav-btn-label">Research</span>
@@ -143,12 +140,28 @@
                 <span class="nav-btn-dot"></span>
                 <span class="nav-btn-label">Technology</span>
             </button>
-            <button class="nav-btn mind" data-path="mind" aria-label="About Me">
+            <button class="nav-btn forest" data-path="forest" aria-label="Conservation">
                 <span class="nav-btn-dot"></span>
-                <span class="nav-btn-label">About Me</span>
+                <span class="nav-btn-label">Conservation</span>
+            </button>
+            <button class="nav-btn mind" data-path="mind" aria-label="About">
+                <span class="nav-btn-dot"></span>
+                <span class="nav-btn-label">About</span>
             </button>
         </div>
         <button class="nav-cv" id="cv-toggle" aria-label="View Resume">CV</button>
+        <button class="nav-menu-btn" type="button" aria-expanded="false" aria-controls="nav-sheet"><span>Menu</span><i aria-hidden="true"></i></button>
+        <div class="nav-sheet" id="nav-sheet" hidden>
+            <button class="nav-btn nav-sheet-link ocean" data-path="ocean"><span class="nav-btn-label">Research</span><span class="nav-sheet-arrow" aria-hidden="true">&rarr;</span></button>
+            <button class="nav-btn nav-sheet-link tech" data-path="tech"><span class="nav-btn-label">Technology</span><span class="nav-sheet-arrow" aria-hidden="true">&rarr;</span></button>
+            <button class="nav-btn nav-sheet-link forest" data-path="forest"><span class="nav-btn-label">Conservation</span><span class="nav-sheet-arrow" aria-hidden="true">&rarr;</span></button>
+            <button class="nav-btn nav-sheet-link mind" data-path="mind"><span class="nav-btn-label">About</span><span class="nav-sheet-arrow" aria-hidden="true">&rarr;</span></button>
+            <div class="nav-sheet-foot">
+                <button type="button" class="nav-sheet-pill" onclick="document.getElementById('cv-toggle').click()">CV</button>
+                <a class="nav-sheet-pill" href="https://github.com/dbold23" target="_blank" rel="noopener">GitHub</a>
+                <a class="nav-sheet-pill" href="mailto:daniel.sambold@gmail.com">Contact</a>
+            </div>
+        </div>
     </nav>
 
     <!-- ============================================
@@ -1603,6 +1616,30 @@
                         <span class="folder-desc">Shark Ecology &amp; Telemetry</span>
                     </button>
                     <div class="folder-children">
+                        <!-- shark-rigs.glb - every rigged species from the lab pipeline -->
+                        <div class="tree-file" id="file-elasmo">
+                            <div class="tree-connector">│&nbsp;&nbsp;&nbsp;├──</div>
+                            <button class="file-toggle">
+                                <span class="file-name">shark-rigs.glb</span>
+                                <span class="file-desc">7 rigged species, 170+ behaviours</span>
+                            </button>
+                            <div class="file-content">
+                                <div class="elasmo-viewer" id="elasmo-viewer">
+                                    <div class="ev-stage">
+                                        <canvas class="ev-canvas" aria-label="Interactive 3D model of the selected species"></canvas>
+                                        <div class="ev-loading" aria-live="polite">Loading model…</div>
+                                        <div class="ev-title">
+                                            <strong class="ev-name">White shark</strong>
+                                            <em class="ev-sci">Carcharodon carcharias</em>
+                                        </div>
+                                        <button class="ev-next" type="button" aria-label="Next species">Next <span aria-hidden="true">›</span></button>
+                                    </div>
+                                    <div class="ev-species" role="tablist" aria-label="Species"></div>
+                                    <div class="ev-clips" aria-label="Behaviours"></div>
+                                </div>
+                                <p class="ev-note">Built with the Jorgensen Lab: each animal is a rigged mesh with its own swim and every behaviour from the lab's ethograms as an animation clip, fitted to drone and kelp-cam footage. Drag to orbit, scroll or pinch to zoom.</p>
+                            </div>
+                        </div>
                         <!-- Relay Station (nested sub-folder) -->
                         <div class="tree-folder" id="folder-relay">
                             <div class="tree-connector">│&nbsp;&nbsp;&nbsp;├──</div>
@@ -3023,6 +3060,6 @@
     </footer>
 
     <!-- JavaScript (ES Modules) -->
-    <script type="module" src="js/app.js?v=20261203a"></script>
+    <script type="module" src="js/app.js?v=20261203b"></script>
 </body>
 </html>

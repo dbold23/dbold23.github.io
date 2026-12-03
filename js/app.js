@@ -5,6 +5,9 @@
 import { prefersReducedMotion } from './utils.js';
 import { pageOut, pageIn } from './transition-page.js';
 import './tech-phone.js';
+import './scroll-cue.js';
+import './glass-star.js';
+import './elasmo-gallery.js';
 import { initLazyVideos, initFadeInObserver, observeNewFadeIns } from './effects.js';
 import { initHomescreen, destroyHomescreen } from './homescreen.js';
 import { initScrollManager, destroyScrollManager } from './scroll-manager.js';
@@ -54,6 +57,38 @@ function warmPathMedia(path) {
   });
 }
 
+// The image each section opens on. Fetched in the background once the
+// homepage has settled, warmed again the moment a link is hovered or touched,
+// and decoded before the reveal.
+const FIRST_SCREEN = {
+  tech: ['#path-tech .desktop-wallpaper'],
+  mind: ['#path-mind .log-cover-img'],
+  forest: ['#path-forest img'],
+  ocean: ['#path-ocean .bubble-photo'],
+};
+
+function firstScreenImgs(path) {
+  return (FIRST_SCREEN[path] || []).flatMap((sel) => [...document.querySelectorAll(sel)].slice(0, 6));
+}
+
+function warmFirstScreen(path) {
+  firstScreenImgs(path).forEach((img) => { img.loading = 'eager'; img.fetchPriority = 'high'; });
+}
+
+function firstPaintReady(path) {
+  const imgs = firstScreenImgs(path);
+  if (!imgs.length) return Promise.resolve();
+  const decoded = Promise.all(imgs.map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())));
+  return Promise.race([decoded, new Promise((r) => setTimeout(r, 700))]);
+}
+
+function prefetchSections() {
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  idle(() => ['tech', 'mind', 'ocean', 'forest'].forEach((p, i) => setTimeout(() => warmFirstScreen(p), i * 400)));
+}
+if (document.readyState === 'complete') prefetchSections();
+else window.addEventListener('load', prefetchSections, { once: true });
+
 // ---- State ----
 const state = {
   activePath: null, // 'forest' | 'ocean' | 'tech' | 'mind' | null
@@ -100,8 +135,10 @@ async function enterPath(path, fromHistory = false) {
 
   const fromHome = !state.activePath;
 
-  // Load transition module
-  const mod = await loadTransition(path);
+  // Start fetching the section's code now, while the homepage animates out,
+  // instead of making the click wait on the network before anything moves.
+  const modPromise = loadTransition(path);
+  if (fromHome) destroyHomescreen(); // stop the ambient canvas so the exit animation has the frame budget
 
   // Smooth handoff: the homepage (or the current section) settles away,
   // then the new section fades up in its place.
@@ -111,6 +148,13 @@ async function enterPath(path, fromHistory = false) {
     path,
     activeSection: fromHome ? null : document.getElementById(`path-${state.activePath}`),
   });
+
+  const mod = await modPromise;
+
+  // Make sure the first thing on screen in the section is decoded before we
+  // reveal it, so the background never paints in after the fade (capped so a
+  // slow connection never holds the page).
+  await firstPaintReady(path);
 
   // Swap what is underneath
   if (state.activePath) {
@@ -122,7 +166,6 @@ async function enterPath(path, fromHistory = false) {
   if (fromHome) {
     homescreen.style.display = 'none';
     homescreen.classList.remove('leaving', 'to-ocean', 'to-forest', 'to-tech', 'to-mind');
-    destroyHomescreen();
   }
 
   if (mod.start) mod.start();
@@ -167,12 +210,19 @@ async function enterPath(path, fromHistory = false) {
 
   holdTop();
 
-  // Init scroll manager for this path
-  try {
-    initScrollManager(path, mod);
-  } catch (err) {
-    console.warn(`Scroll manager failed for ${path}; the page still works.`, err);
-  }
+  // Init scroll manager for this path. It is the heaviest step (the forest
+  // builds its map here), so it waits until the section has finished fading
+  // in rather than stalling the fade halfway.
+  const initNow = () => {
+    if (state.activePath !== path) return;
+    try {
+      initScrollManager(path, mod);
+    } catch (err) {
+      console.warn(`Scroll manager failed for ${path}; the page still works.`, err);
+    }
+  };
+  if (prefersReducedMotion()) initNow();
+  else setTimeout(initNow, 720);
 
   if (!fromHistory && window.location.hash !== `#${path}`) {
     history.pushState(null, '', `#${path}`);
@@ -282,6 +332,11 @@ function openTechFolder(folderId) {
 // ---- Event listeners ----
 function setupEvents() {
   // Corner hotspot clicks
+  document.querySelectorAll('.corner-hotspot, .home-link, .nav-btn').forEach((btn) => {
+    const warm = () => { warmPathMedia(btn.dataset.path); warmFirstScreen(btn.dataset.path); };
+    btn.addEventListener('pointerenter', warm, { once: true });
+    btn.addEventListener('touchstart', warm, { once: true, passive: true });
+  });
   document.querySelectorAll('.corner-hotspot, .home-link').forEach((btn) => {
     btn.addEventListener('click', () => enterPath(btn.dataset.path));
   });
@@ -289,6 +344,19 @@ function setupEvents() {
   // Nav pill: home button
   // Wrap it: passing goHome directly hands the MouseEvent to `fromHistory`
   document.querySelector('.nav-home')?.addEventListener('click', () => goHome());
+
+  // Phone menu: one button opens the section list as a full-screen sheet
+  const menuBtn = document.querySelector('.nav-menu-btn');
+  const sheet = document.getElementById('nav-sheet');
+  const setMenu = (open) => {
+    if (!menuBtn || !sheet) return;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    sheet.hidden = !open;
+    nav.classList.toggle('menu-open', open);
+  };
+  menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+  sheet?.addEventListener('click', (e) => { if (e.target.closest('button, a')) setMenu(false); });
+  document.querySelector('.nav-home')?.addEventListener('click', () => setMenu(false));
 
   // Nav pill: path buttons
   document.querySelectorAll('.nav-btn').forEach((btn) => {

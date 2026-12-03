@@ -1,0 +1,288 @@
+// ============================================
+// shark-rigs.glb: the Jorgensen Lab model gallery
+// ============================================
+//
+// One viewer for every rigged animal out of the lab's elasmo pipeline. Pick a
+// species, pick a behaviour, orbit it. Nothing loads until the file is opened
+// in the Technology tree, and it only renders while it is on screen.
+
+import { prefersReducedMotion } from './utils.js';
+
+const DIR = 'assets/models/elasmo/';
+
+// The full-detail builds, every clip. `featured` is what shows as chips; the
+// rest sit behind "All behaviours".
+const SPECIES = [
+  { key: 'white-shark', name: 'White shark', sci: 'Carcharodon carcharias',
+    featured: ['swim_thunniform', 'polaris_breach', 'spy_hop', 'side_roll', 'tail_slap', 'killing_bite', 'body_shudder'] },
+  { key: 'scalloped-hammerhead', name: 'Scalloped hammerhead', sci: 'Sphyrna lewini',
+    featured: ['swim_subcarangiform', 'corkscrew_left', 'head_shake', 'side_swim_left', 'bite', 'search_then_strike'] },
+  { key: 'bat-ray', name: 'Bat ray', sci: 'Myliobatis californica',
+    featured: ['swim_myliobatid', 'glide', 'dig', 'jump', 'tail_strike', 'feed_crush'] },
+  { key: 'leopard-shark', name: 'Leopard shark', sci: 'Triakis semifasciata',
+    featured: ['swim_subcarangiform', 'glide', 'sharp_turn_left', 'turn_right'] },
+  { key: 'blacktip-shark', name: 'Blacktip shark', sci: 'Carcharhinus limbatus',
+    featured: ['swim_carangiform', 'spinning_jump', 'c_start_left', 'chase_and_bite', 'rolling_display'] },
+  { key: 'round-stingray', name: 'Round stingray', sci: 'Urobatis halleri',
+    featured: ['swim_undulatory', 'bury', 'flee', 'tail_strike', 'tent'] },
+  { key: 'pycnopodia', name: 'Sunflower sea star', sci: 'Pycnopodia helianthoides',
+    featured: ['crawl', 'hump_feed', 'righting', 'arm_raise'] },
+];
+
+// Layer clips are additive pieces (eyes, a jaw) meant to sit on top of
+// another clip; on their own they show a still animal
+const HIDE = /^layer_|\+|^eyes$/;
+
+const label = (n) => n.replace(/_/g, ' ').replace(/\b(left|right)\b/, '($1)');
+
+let THREE = null;
+let GLTFLoader = null;
+let MeshoptDecoder = null;
+let OrbitControls = null;
+
+const root = document.getElementById('elasmo-viewer');
+
+if (root) {
+  const canvas = root.querySelector('.ev-canvas');
+  const loadingEl = root.querySelector('.ev-loading');
+  const nameEl = root.querySelector('.ev-name');
+  const sciEl = root.querySelector('.ev-sci');
+  const speciesEl = root.querySelector('.ev-species');
+  const clipsEl = root.querySelector('.ev-clips');
+  const nextBtn = root.querySelector('.ev-next');
+
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let controls = null;
+  let loader = null;
+  let current = null;       // { key, model, mixer, clips, action, rootBone }
+  let index = 0;
+  let showAll = false;
+  let visible = false;
+  let frame = null;
+  let last = 0;
+  let token = 0;
+  const cache = new Map();  // key -> gltf
+  const follow = { v: null };
+
+  // Species chips are plain HTML, so they exist before anything 3D loads
+  SPECIES.forEach((sp, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ev-chip';
+    b.setAttribute('role', 'tab');
+    b.textContent = sp.name;
+    b.addEventListener('click', () => select(i));
+    speciesEl.appendChild(b);
+  });
+  nextBtn.addEventListener('click', () => select((index + 1) % SPECIES.length));
+
+  async function boot() {
+    if (renderer) return true;
+    THREE = await import('three');
+    ({ GLTFLoader } = await import('three/addons/GLTFLoader.min.js'));
+    ({ MeshoptDecoder } = await import('three/addons/meshopt_decoder.module.js'));
+    ({ OrbitControls } = await import('three/addons/OrbitControls.js'));
+
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+    camera.position.set(1.15, 0.45, 1.55);
+
+    scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x0b2238, 1.4));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(2, 4, 3);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x6fc3ff, 1.4);
+    rim.position.set(-3, 1, -2);
+    scene.add(rim);
+
+    controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.minDistance = 0.5;
+    controls.maxDistance = 5;
+    controls.autoRotate = !prefersReducedMotion();
+    controls.autoRotateSpeed = 0.6;
+    // Stop the turntable once someone takes hold of it
+    controls.addEventListener('start', () => { controls.autoRotate = false; });
+
+    loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    resize();
+    new ResizeObserver(resize).observe(canvas);
+    follow.v = new THREE.Vector3();
+    return true;
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const w = canvas.clientWidth || 600;
+    const h = canvas.clientHeight || 380;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  async function select(i) {
+    index = i;
+    showAll = false;
+    const sp = SPECIES[i];
+    nameEl.textContent = sp.name;
+    sciEl.textContent = sp.sci;
+    [...speciesEl.children].forEach((c, j) => {
+      c.classList.toggle('active', j === i);
+      c.setAttribute('aria-selected', String(j === i));
+    });
+    clipsEl.innerHTML = '';
+    if (!(await boot())) return;
+
+    const my = ++token;
+    loadingEl.classList.add('show');
+    let gltf = cache.get(sp.key);
+    if (!gltf) {
+      try {
+        gltf = await loader.loadAsync(DIR + sp.key + '.glb');
+      } catch {
+        if (my === token) loadingEl.textContent = 'Could not load this model.';
+        return;
+      }
+      cache.set(sp.key, gltf);
+    }
+    if (my !== token) return;
+    loadingEl.classList.remove('show');
+    mount(sp, gltf);
+  }
+
+  function mount(sp, gltf) {
+    if (current) {
+      current.mixer.stopAllAction();
+      scene.remove(current.holder);
+    }
+    const model = gltf.scene;
+    model.position.set(0, 0, 0);
+    model.rotation.set(0, 0, 0);
+    let rootBone = null;
+    model.traverse((o) => {
+      if (o.isSkinnedMesh) {
+        o.frustumCulled = false;
+        if (!rootBone) rootBone = o.skeleton.bones[0];
+      }
+    });
+
+    // Every rig is about one unit long. Centre the bind pose on the origin.
+    const box = new THREE.Box3().setFromObject(model);
+    const c = box.getCenter(new THREE.Vector3());
+    const holder = new THREE.Group();
+    model.position.sub(c);
+    holder.add(model);
+    scene.add(holder);
+
+    const clips = gltf.animations.filter((a) => !HIDE.test(a.name));
+    const mixer = new THREE.AnimationMixer(model);
+    current = { key: sp.key, holder, model, mixer, clips, action: null, rootBone, rest: new THREE.Vector3() };
+    holder.updateMatrixWorld(true);
+    if (rootBone) bodyCentre(current.rest);
+
+    controls.target.set(0, 0, 0);
+    camera.position.set(1.15, sp.key === 'pycnopodia' ? 1.1 : 0.45, 1.55);
+    controls.autoRotate = !prefersReducedMotion();
+    renderClips(sp);
+    play(sp.featured.find((n) => clips.some((a) => a.name === n)) || clips[0]?.name);
+  }
+
+  function renderClips(sp) {
+    clipsEl.innerHTML = '';
+    const names = current.clips.map((a) => a.name);
+    const list = showAll ? names : sp.featured.filter((n) => names.includes(n));
+    list.forEach((n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ev-clip';
+      b.dataset.clip = n;
+      b.textContent = label(n);
+      b.addEventListener('click', () => play(n));
+      clipsEl.appendChild(b);
+    });
+    if (names.length > list.length || showAll) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'ev-clip ev-more';
+      more.textContent = showAll ? 'Fewer' : `All ${names.length} behaviours`;
+      more.addEventListener('click', () => { showAll = !showAll; renderClips(sp); markClip(); });
+      clipsEl.appendChild(more);
+    }
+    markClip();
+  }
+
+  function markClip() {
+    const name = current?.action?.getClip().name;
+    clipsEl.querySelectorAll('.ev-clip[data-clip]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.clip === name);
+    });
+  }
+
+  function play(name) {
+    if (!current || !name) return;
+    const clip = current.clips.find((a) => a.name === name);
+    if (!clip) return;
+    const next = current.mixer.clipAction(clip);
+    next.reset().play();
+    if (current.action && current.action !== next) current.action.crossFadeTo(next, 0.35, false);
+    current.action = next;
+    markClip();
+  }
+
+  // The middle of the skeleton, not its root bone: the root sits at the snout,
+  // so following it alone leaves the body out of frame on a vertical breach
+  const _b = { v: null };
+  function bodyCentre(out) {
+    const bones = skeletonOf(current);
+    out.set(0, 0, 0);
+    if (!_b.v) _b.v = new THREE.Vector3();
+    for (const b of bones) out.add(b.getWorldPosition(_b.v));
+    return out.multiplyScalar(1 / bones.length);
+  }
+  function skeletonOf(c) {
+    if (!c.bones) c.model.traverse((o) => { if (o.isSkinnedMesh && !c.bones) c.bones = o.skeleton.bones; });
+    return c.bones;
+  }
+
+  function tick(now) {
+    frame = null;
+    if (!visible) return;
+    // Still booting: keep the loop alive until there is something to draw
+    if (!renderer) { frame = requestAnimationFrame(tick); return; }
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    if (current) {
+      current.mixer.update(dt);
+      // Breaches and dives carry the animal away from the origin: let the
+      // camera drift after it instead of watching it leave
+      if (current.rootBone) {
+        bodyCentre(follow.v).sub(current.rest);
+        const d = follow.v.sub(controls.target).multiplyScalar(Math.min(1, dt * 8));
+        controls.target.add(d);
+        camera.position.add(d);
+      }
+    }
+    controls.update(dt);
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(tick);
+  }
+
+  // Load on first sight, render only while on screen
+  new IntersectionObserver((entries) => {
+    visible = entries.some((e) => e.isIntersecting);
+    if (!visible) return;
+    if (!current && token === 0) select(0);
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }, { threshold: 0.05 }).observe(canvas);
+}
+

@@ -1448,13 +1448,17 @@
 .water-note[hidden] { display: none; }
 
 @media (max-width: 640px) {
-  /* The drift toggle is hidden here — nothing drifts in the static grid — so
-     the info button takes its place at the edge rather than floating over a
-     bubble where the toggle used to sit beside it. */
+  /* The drift toggle does show on phones, so the info button sits to its
+     left here too, at the same height, instead of on top of it. */
+  .drift-toggle {
+    min-height: 2.4rem;
+    padding: 0 0.95rem 0 0.8rem;
+    font-size: 0.74rem;
+  }
   .water-info {
-    right: clamp(0.9rem, 2.5vw, 1.6rem);
-    width: 2.6rem;
-    height: 2.6rem;
+    right: calc(clamp(0.9rem, 2.5vw, 1.6rem) + 6.6rem);
+    width: 2.4rem;
+    height: 2.4rem;
     font-size: 0.95rem;
   }
 

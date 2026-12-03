@@ -104,6 +104,8 @@ const resumeBackdrop = document.getElementById('resume-backdrop');
 const resumeClose = document.getElementById('resume-close');
 const cvToggle = document.getElementById('cv-toggle');
 const footer = document.getElementById('shared-footer');
+const footerYear = document.getElementById('footer-year');
+if (footerYear) footerYear.textContent = String(new Date().getFullYear());
 
 // ---- Transition modules (lazy-loaded) ----
 const transitionModules = {};

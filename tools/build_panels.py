@@ -334,8 +334,8 @@ PANELS = [
             },
         ],
         'publications': [
-            'Sambold, D., &amp; Gardner, L. Effects of Stocking Density on Gonad Development and Survival in Purple Sea Urchin (<em>Strongylocentrotus purpuratus</em>) Aquaculture. <em>In review.</em>',
-            'Sambold, D., &amp; Gardner, L. Examining Finishing Feed Applications for Purple Urchin (<em>Strongylocentrotus purpuratus</em>) Roe Enhancement. <em>In review.</em>',
+            'Sambold, D., &amp; Gardner, L. Effects of Stocking Density on Gonad Development and Survival in Purple Sea Urchin (<em>Strongylocentrotus purpuratus</em>) Aquaculture. <em>In prep.</em>',
+            'Sambold, D., &amp; Gardner, L. Examining Finishing Feed Applications for Purple Urchin (<em>Strongylocentrotus purpuratus</em>) Roe Enhancement. <em>In prep.</em>',
         ],
         'tags': ['Aquaculture', 'Kelp Restoration', 'TPA Analysis', 'Blue Carbon'],
         'refs_title': 'Presentations',
@@ -723,7 +723,7 @@ def render(p):
     # ---- Publications ----
     if p.get('publications'):
         a(f'{IND}        <section class="rp-block">')
-        a(f'{IND}            <h4>Manuscripts in review</h4>')
+        a(f'{IND}            <h4>Manuscripts in preparation</h4>')
         a(f'{IND}            <ol class="rp-pubs">')
         for pub in p['publications']:
             a(f'{IND}                <li>{pub}</li>')

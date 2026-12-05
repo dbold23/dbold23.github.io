@@ -181,7 +181,7 @@ SECTIONS = [
                 "bullets": [
                     "Independently designing and managing two purple sea urchin (Strongylocentrotus purpuratus) aquaculture "
                     "experiments, stocking density optimization and finishing feed roe enhancement, across the full lifecycle "
-                    "from hypothesis through manuscript; two manuscripts in review.",
+                    "from hypothesis through manuscript; two manuscripts in preparation.",
                     "Performing Texture Profile Analysis (TPA) to assess gonad quality and commercial viability; contributing to "
                     "kelp forest restoration through sustainable urchin ranching.",
                 ],
@@ -248,9 +248,9 @@ SECTIONS = [
             {
                 "bullets": [
                     "Sambold, D., & Gardner, L. Effects of Stocking Density on Gonad Development and Survival in Purple Sea "
-                    "Urchin (Strongylocentrotus purpuratus) Aquaculture. In review.",
+                    "Urchin (Strongylocentrotus purpuratus) Aquaculture. In prep.",
                     "Sambold, D., & Gardner, L. Examining Finishing Feed Applications for Purple Urchin "
-                    "(Strongylocentrotus purpuratus) Roe Enhancement. In review.",
+                    "(Strongylocentrotus purpuratus) Roe Enhancement. In prep.",
                 ]
             }
         ],

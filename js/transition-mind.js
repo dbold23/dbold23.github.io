@@ -146,6 +146,12 @@ function syncNav() {
   // The phone layout turns the rail off, so this is the only thing left saying
   // where in the book you are. Roman, to match the numerals the rail uses and
   // the "Chapter IV" above each entry.
+  // Timeline fill: how far through the story you are, 0 to 1.
+  document.querySelector('.log-nav')?.style.setProperty('--p', all.length > 1 ? current / (all.length - 1) : 0);
+  document.querySelectorAll('.log-dot').forEach((dot) => {
+    dot.classList.toggle('is-past', parseInt(dot.dataset.chapter, 10) < current);
+  });
+
   const count = document.getElementById('log-count');
   if (count) count.textContent = `${roman(current + 1)} / ${roman(all.length)}`;
 }

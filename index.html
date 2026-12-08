@@ -41,19 +41,19 @@
     </script>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="css/variables.css?v=20261203f">
-    <link rel="stylesheet" href="css/base.css?v=20261203f">
-    <link rel="stylesheet" href="css/homescreen.css?v=20261203f">
-    <link rel="stylesheet" href="css/transitions.css?v=20261203f">
-    <link rel="stylesheet" href="css/path-forest.css?v=20261203f">
-    <link rel="stylesheet" href="css/path-ocean.css?v=20261203f">
-    <link rel="stylesheet" href="css/path-tech.css?v=20261203f">
-    <link rel="stylesheet" href="css/desktop-os.css?v=20261203f">
-    <link rel="stylesheet" href="css/path-mind.css?v=20261203f">
-    <link rel="stylesheet" href="css/shared.css?v=20261203f">
-    <link rel="stylesheet" href="css/responsive.css?v=20261203f">
-    <link rel="stylesheet" href="css/home2.css?v=20261203f">
-    <link rel="stylesheet" href="css/reel.css?v=20261203l">
+    <link rel="stylesheet" href="css/variables.css?v=20261208a">
+    <link rel="stylesheet" href="css/base.css?v=20261208a">
+    <link rel="stylesheet" href="css/homescreen.css?v=20261208a">
+    <link rel="stylesheet" href="css/transitions.css?v=20261208a">
+    <link rel="stylesheet" href="css/path-forest.css?v=20261208a">
+    <link rel="stylesheet" href="css/path-ocean.css?v=20261208a">
+    <link rel="stylesheet" href="css/path-tech.css?v=20261208a">
+    <link rel="stylesheet" href="css/desktop-os.css?v=20261208a">
+    <link rel="stylesheet" href="css/path-mind.css?v=20261208a">
+    <link rel="stylesheet" href="css/shared.css?v=20261208a">
+    <link rel="stylesheet" href="css/responsive.css?v=20261208a">
+    <link rel="stylesheet" href="css/home2.css?v=20261208a">
+    <link rel="stylesheet" href="css/reel.css?v=20261208a">
 
     <style>body { opacity: 0; transition: opacity 0.4s; } body.loaded { opacity: 1; }</style>
 
@@ -87,9 +87,9 @@
         <aside class="h2-latest" aria-label="Latest updates">
             <p class="h2-latest-head">Latest</p>
             <ul>
-                <li><a href="#reel" data-reel-open><span class="h2-tag">Video</span><span class="h2-item">Watch my reel</span><time>Dec 2026</time></a></li>
-                <li><a href="#terramesh-wrapped" data-reel-open data-src-mp4="assets/terramesh/terramesh-wrapped.mp4?v=20261203a" data-poster="assets/terramesh/terramesh-wrapped-poster.jpg?v=20261203a" data-label="TerraMesh Wrapped"><span class="h2-tag">Video</span><span class="h2-item">TerraMesh Wrapped</span><time>Dec 2026</time></a></li>
-                <li><a href="https://www.mbari.org/wp-content/uploads/Sambold_Daniel.pdf" target="_blank" rel="noopener"><span class="h2-tag">Paper</span><span class="h2-item">Deep-sea data at MBARI</span><time>Aug 2026</time></a></li>
+                <li><a href="#reel" data-reel-open><span class="h2-thumb"><img src="assets/latest/reel.jpg?v=20261208a" alt="" width="320" height="180" decoding="async"><span class="h2-play" aria-hidden="true"></span></span><span class="h2-item">Watch my reel</span><span class="h2-tag">Video</span><time>Dec 2026</time></a></li>
+                <li><a href="#terramesh-wrapped" data-reel-open data-src-mp4="assets/terramesh/terramesh-wrapped.mp4?v=20261203a" data-poster="assets/terramesh/terramesh-wrapped-poster.jpg?v=20261203a" data-label="TerraMesh Wrapped"><span class="h2-thumb"><img src="assets/latest/terramesh-wrapped.jpg?v=20261208a" alt="" width="320" height="180" decoding="async"><span class="h2-play" aria-hidden="true"></span></span><span class="h2-item">TerraMesh Wrapped</span><span class="h2-tag">Video</span><time>Dec 2026</time></a></li>
+                <li><a href="#fathomnet-talk" data-reel-open data-src-mp4="assets/mbari-final-presentation.mp4" data-poster="assets/mbari-final-presentation.jpg" data-label="FathomNet Database Contributions" data-link="https://www.mbari.org/wp-content/uploads/Sambold_Daniel.pdf" data-link-label="Read the paper"><span class="h2-thumb"><img src="assets/latest/mbari-talk.jpg?v=20261208a" alt="" width="320" height="180" decoding="async"><span class="h2-play" aria-hidden="true"></span></span><span class="h2-item">FathomNet Database Contributions</span><span class="h2-tag">Talk &amp; paper</span><time>Aug 2026</time></a></li>
             </ul>
         </aside>
 
@@ -113,10 +113,6 @@
                 </button>
             </nav>
             <h1 class="h2-name"><span>Daniel</span> <span>Sambold</span></h1>
-            <button type="button" class="reel-launch" id="reel-launch" aria-haspopup="dialog" aria-controls="reel-dialog">
-                <span class="reel-launch-thumb"><img src="assets/reel/reel-thumb.avif?v=20261203l" alt="" width="640" height="360" decoding="async"><span class="reel-launch-play" aria-hidden="true"></span></span>
-                <span class="reel-launch-text"><span class="reel-launch-title">Watch my reel</span><span class="reel-launch-meta">2 min 24 s</span></span>
-            </button>
         </div>
     </section>
 
@@ -3070,13 +3066,17 @@
             data-poster="assets/reel/reel-poster.avif?v=20261203l">
         <div class="reel-dialog-inner">
             <button type="button" class="reel-close" id="reel-close" aria-label="Close the reel">&times;</button>
+            <header class="reel-head">
+                <h2 class="reel-title" id="reel-title">Watch my reel</h2>
+                <p class="reel-meta"><span id="reel-kind">Video</span><time id="reel-date">Dec 2026</time></p>
+            </header>
             <div class="reel-frame" id="reel-frame"></div>
             <p class="reel-credit">White shark footage: Ocean Predator Ecology Lab, CSU Monterey Bay (Dr. Salvador Jorgensen). Research conducted in Greater Farallones and Monterey Bay National Marine Sanctuaries under NOAA permit <span class="reel-permit">MULTI-2023-002-A1</span>. 3D shark: DigitalLife3D Model 92A (CC BY-NC 4.0).</p>
         </div>
     </dialog>
 
     <!-- JavaScript (ES Modules) -->
-    <script type="module" src="js/app.js?v=20261203f"></script>
-    <script type="module" src="js/reel.js?v=20261203e"></script>
+    <script type="module" src="js/app.js?v=20261208a"></script>
+    <script type="module" src="js/reel.js?v=20261208a"></script>
 </body>
 </html>

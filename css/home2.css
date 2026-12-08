@@ -1049,3 +1049,123 @@ body:has(.home2.to-tech.leaving) { background: #000; }
     mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 97%, transparent 100%);
   }
 }
+
+/* ============================================
+   No pills. Labels read as quiet text, links read as rows with a moving
+   arrow, the way the Latest list does.
+   ============================================ */
+
+/* Topic tags: small caps in the section's own colour, spaced apart */
+.tag,
+.rp-tags .tag,
+.forest-card .tag,
+.file-content .tag,
+#path-tech .content-card.terminal .tag,
+.log-chip {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+.card-tags, .rp-tags, .file-tags, .log-chips { column-gap: 1.5rem; row-gap: 0.7rem; }
+.rp-tags .tag { color: var(--rp-foam); }
+.log-chip { color: rgba(255, 255, 255, 0.85); }
+.forest-card .tag { font-size: 0.7rem; }
+
+/* Cross-links into Technology: one row each, label left, arrow right */
+.rp-crosslink { flex-direction: column; align-items: stretch; gap: 0; }
+.rp-crosslink-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.85rem 0;
+  border: 0;
+  border-top: 1px solid var(--rp-rule);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--white);
+}
+.rp-crosslink-btn:last-child { border-bottom: 1px solid var(--rp-rule); }
+.rp-crosslink-btn::after { content: '\2192'; color: var(--rp-foam); animation: nudgeX 3.6s ease-in-out infinite; }
+.rp-crosslink-btn:nth-child(2)::after { animation-delay: 0.3s; }
+.rp-crosslink-btn:nth-child(3)::after { animation-delay: 0.6s; }
+.rp-crosslink-btn:hover { background: none; }
+.rp-crosslink-btn:hover::after { animation: none; transform: translateX(4px); }
+.rp-crosslink > :first-child, .rp-crosslink { row-gap: 0; }
+
+/* Read the paper: an underlined link with an outward arrow */
+.rp-link {
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(184, 230, 245, 0.45);
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+}
+.rp-link::after { content: '\2197'; color: var(--rp-foam); font-size: 0.9em; }
+.rp-link:hover { background: none; border-color: var(--white); }
+
+/* Award line on the About log: gold text, no capsule */
+.log-badge {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #f2c94c;
+  box-shadow: none;
+}
+
+/* About cover: text and a long arrow line instead of a capsule */
+.log-cover-btn {
+  padding: 0.4rem 0;
+  border: 0;
+  border-bottom: 1px solid rgba(244, 241, 234, 0.55);
+  border-radius: 0;
+  background: none;
+}
+.log-cover-btn:hover { background: none; border-color: #f4f1ea; }
+.log-cover-btn::after { display: none; }
+
+/* Shark gallery: species and behaviours as text tabs, underline marks the pick */
+.ev-chip, .ev-clip {
+  padding: 0.35rem 0 0.4rem;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+}
+.ev-species, .ev-clips { gap: 1.1rem; }
+.ev-chip.active, .ev-clip.active { background: none; color: #fff; border-color: var(--ocean-light, #3d9dd9); }
+.ev-chip:hover, .ev-clip:hover { border-color: rgba(255, 255, 255, 0.3); }
+.ev-next {
+  padding: 0.3rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.ev-next:hover { background: none; color: var(--ocean-light, #3d9dd9); }
+@media (prefers-reduced-motion: reduce) { .rp-crosslink-btn::after { animation: none; } }
+.forest-card .card-tags, .file-content .card-tags { column-gap: 1.5rem; row-gap: 0.7rem; }
+
+/* Map hint: a plain label on the map, no capsule */
+.fmap-hint, .fmap-resume {
+  border: 0;
+  border-radius: 4px;
+  background: rgba(10, 32, 22, 0.72);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}

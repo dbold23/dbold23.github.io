@@ -1,5 +1,5 @@
 // ============================================
-// Homepage reel: a button under the name that opens one dialog.
+// Homepage videos: rows in the Latest list open one shared player dialog.
 //
 // The player is built only when the dialog opens, so the page loads no video
 // and no third-party frame until someone asks for it. Set data-youtube-id on
@@ -8,9 +8,19 @@
 // ============================================
 
 const dialog = document.getElementById('reel-dialog');
-const launch = document.getElementById('reel-launch');
 const frame = document.getElementById('reel-frame');
 const closeBtn = document.getElementById('reel-close');
+const titleEl = document.getElementById('reel-title');
+const kindEl = document.getElementById('reel-kind');
+const dateEl = document.getElementById('reel-date');
+
+// The heading over the player reads straight off the Latest row that opened it
+function setHead(el) {
+  const text = (sel) => el?.querySelector(sel)?.textContent.trim() || '';
+  if (titleEl) titleEl.textContent = text('.h2-item') || 'Watch my reel';
+  if (kindEl) kindEl.textContent = text('.h2-tag') || 'Video';
+  if (dateEl) dateEl.textContent = text('time');
+}
 
 const credit = dialog ? dialog.querySelector('.reel-credit') : null;
 const reelCredit = credit ? credit.innerHTML : '';
@@ -49,8 +59,17 @@ function buildPlayer(src) {
 function open(src) {
   frame.replaceChildren(buildPlayer(src));
   if (credit) {
-    credit.hidden = Boolean(src && !src.credit);
-    if (src && src.credit) credit.textContent = src.credit;
+    credit.hidden = Boolean(src && !src.credit && !src.link);
+    if (src && src.link) {
+      // A talk can carry a link to its paper under the player
+      const a = document.createElement('a');
+      a.className = 'reel-link';
+      a.href = src.link;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = src.linkLabel || 'Open';
+      credit.replaceChildren(a);
+    } else if (src && src.credit) credit.textContent = src.credit;
     else if (!src) credit.innerHTML = reelCredit;
   }
   dialog.setAttribute('aria-label', (src && src.label) || 'Daniel Sambold, reel');
@@ -66,18 +85,15 @@ function close() {
   if (dialog.open) dialog.close();
 }
 
-if (dialog && launch && frame) {
-  launch.addEventListener('click', (event) => {
-    event.stopPropagation();
-    open();
-  });
-  // Other openers, such as the reel entry in the Latest list.
+if (dialog && frame) {
+  // Every opener lives in the Latest list; one without its own video plays the reel.
   document.querySelectorAll('[data-reel-open]').forEach((el) => {
     el.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       const d = el.dataset;
-      open(d.srcMp4 ? { mp4: d.srcMp4, poster: d.poster, credit: d.credit, label: d.label } : undefined);
+      setHead(el);
+      open(d.srcMp4 ? { mp4: d.srcMp4, poster: d.poster, credit: d.credit, label: d.label, link: d.link, linkLabel: d.linkLabel } : undefined);
     });
   });
   closeBtn?.addEventListener('click', close);

@@ -195,18 +195,14 @@ PANELS = [
         'tags': ['FathomNet', 'Segmentation', 'Open Data', 'Deep Sea Imagery'],
         'crosslink': ('The schema and the orchestrator', [('folder-mbari', 'Technology / MBARI')]),
         'refs_title': 'Talk &amp; paper',
-        'pending': [
-            ('<!-- TODO: drop the recording at assets/mbari-final-presentation.{webm,mp4} and\n'
-             '                             replace this line with:\n'
-             '                        <video class="lazy-video" controls preload="none" width="1280" height="720"\n'
-             '                               aria-label="Recording of the final internship presentation at MBARI">\n'
-             '                            <source src="assets/mbari-final-presentation.webm" type="video/webm">\n'
-             '                            <source src="assets/mbari-final-presentation.mp4" type="video/mp4">\n'
-             '                        </video> -->'),
-            'Recording of the final presentation being added',
-            ('<!-- TODO: swap for <a class="rp-link" href="URL" target="_blank" rel="noopener">Read the paper</a> -->'),
-            'Paper publishing to MBARI’s intern papers site, September 2026',
-        ],
+        'refs_html': (
+            '<video class="rp-talk" controls preload="none" playsinline width="1114" height="720"\n'
+            '       poster="assets/mbari-final-presentation.jpg"\n'
+            '       aria-label="Recording of the final internship talk at MBARI, Accelerating Data Ingestion into the FathomNet Database">\n'
+            '    <source src="assets/mbari-final-presentation.mp4" type="video/mp4">\n'
+            '</video>\n'
+            '<a class="rp-link" href="https://www.mbari.org/wp-content/uploads/Sambold_Daniel.pdf" target="_blank" rel="noopener">Read the paper</a>'
+        ),
     },
 
     {
@@ -308,7 +304,7 @@ PANELS = [
         'org': 'Aquaculture Lab, Moss Landing Marine Laboratories',
         'title': 'Sustainable Urchin Aquaculture',
         'byline': 'Lead Technician &middot; Mentor: Dr. Luke Gardner',
-        'dateline': 'Spring 2024 – Present &middot; Moss Landing, California',
+        'dateline': 'Spring 2024 – Spring 2026 &middot; Moss Landing, California',
         'abstract': 'Purple urchins strip a kelp forest and then sit in the barrens they made, starving, with gonads too small to sell. If you can fatten those animals in tanks, removing them stops being a cost center and starts being a fishery. Two experiments test whether that works, run end to end from hypothesis through manuscript. Related work looks at eelgrass (<em>Zostera marina</em>) as a cornerstone for California aquaculture and blue carbon.',
         'lead': (img('assets/panels/aquaculture-facility.avif',
                       'The aquaculture facility at Moss Landing, between two rows of culture tanks'),
@@ -359,7 +355,7 @@ PANELS = [
         'org': 'Jue Lab, CSUMB',
         'title': 'Microbial Bioremediation',
         'byline': 'Research Assistant &middot; Mentor: Dr. Nathaniel Jue',
-        'dateline': 'Spring 2025 – Present &middot; CSUMB',
+        'dateline': 'Spring 2025 – Spring 2026 &middot; CSUMB',
         'abstract': f'{JUE["strains"]} bacterial strains across {JUE["groups"]} experimental groups run by {JUE["operators"]} operators, and one question: will any of them eat a pesticide. The real question underneath is which strains metabolize the compound rather than merely tolerating it, and how confident that call can be given how noisy plate reader data is. Growth curves come off the reader by the thousand, so the analysis had to be automated before the biology could be answered at all.',
         'sections': [
             {
@@ -730,15 +726,12 @@ def render(p):
         a(f'{IND}            </ol>')
         a(f'{IND}        </section>')
 
-    # ---- Talk / paper pending state ----
-    if p.get('pending'):
+    # ---- Talk recording and paper link ----
+    if p.get('refs_html'):
         a(f'{IND}        <section class="rp-block">')
-        a(f'{IND}            <h4>{p.get("refs_title", "References")}</h4>')
-        for item in p['pending']:
-            if item.lstrip().startswith('<!--'):
-                a(f'{IND}            {item}')
-            else:
-                a(f'{IND}            <p class="rp-pending">{item}</p>')
+        a(f'{IND}            <h4>{p["refs_title"]}</h4>')
+        for line in p['refs_html'].split('\n'):
+            a(f'{IND}            {line}')
         a(f'{IND}        </section>')
 
     # ---- Presentations, as a gallery: one large stage, the rest on a strip ----

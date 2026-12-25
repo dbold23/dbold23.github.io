@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Build the downloadable CV (.docx and .pdf) from a single content source.
+"""Build the .docx CV and the resume block in index.html from one content source.
+
+The live PDF is NOT built here. It is a separate two-page layout rendered from
+its own HTML outside this repo, and its text differs from SECTIONS below. The
+fpdf version is kept behind --pdf, because it overwrites that file.
 
 Content is merged from the AIS resume (Aug 2026) into the academic CV that the
 site already carried. The home address that appears on the AIS resume is
 deliberately omitted: this file is published on a public website.
 
-Usage:  python3 tools/build_cv.py
+Usage:  python3 tools/build_cv.py          # .docx and index.html
+        python3 tools/build_cv.py --pdf    # also REPLACES the live PDF
 Writes: assets/Sambold_Daniel_CV.docx
-        assets/Sambold_Daniel_CV.pdf
+        index.html, between the CV markers
+        assets/Sambold_Daniel_CV.pdf, only with --pdf
 """
 
 import sys
@@ -119,7 +125,7 @@ SECTIONS = [
                     "Built a dataset planning tool that characterizes a proposed ML training slice of an annotated survey imagery "
                     "corpus from bounded SQL aggregates: an exclusion waterfall attributing every dropped annotation to one named "
                     "stage, per-concept trainability thresholds and the untrainable long tail, train/test leakage counts under "
-                    "four candidate split keys, and unlabelled-positive contamination.",
+                    "four candidate split keys, and unlabeled-positive contamination.",
                 ],
             },
             {
@@ -140,7 +146,7 @@ SECTIONS = [
                 ],
             },
             {
-                "title": "Undergraduate Researcher, Ocean Predator Ecology Lab, CSUMB",
+                "title": "Researcher, Ocean Predator Ecology Lab, CSUMB",
                 "meta": "Spring 2023 – Present",
                 "sub": "Mentor: Dr. Salvador Jorgensen",
                 "bullets": [
@@ -151,7 +157,7 @@ SECTIONS = [
                     "Built an active learning pipeline with an iterative human-in-the-loop platform for pose, segmentation and "
                     "3D interpretation tasks.",
                     f"Built SharkScarAnnotator, a multi-annotator platform whose {SHARK['annotator_skeleton_points']}-point "
-                    f"labelling skeleton feeds the {SHARK['pose_keypoints']}-keypoint pose model, with consensus scoring "
+                    f"labeling skeleton feeds the {SHARK['pose_keypoints']}-keypoint pose model, with consensus scoring "
                     f"weighted by annotator experience and confidence.",
                     "Processing accelerometer and magnetometer sensor data alongside dorsal-mounted camera video to correlate "
                     "movement signatures with observed white shark behaviors.",
@@ -161,10 +167,10 @@ SECTIONS = [
             },
             {
                 "title": "Research Assistant, Jue Lab, CSUMB",
-                "meta": "Spring 2025 – Present",
+                "meta": "Spring 2025 – Spring 2026",
                 "sub": "Mentor: Dr. Nathaniel Jue",
                 "bullets": [
-                    f"Built a {JUE['pipeline_stages']}-stage automated analysis pipeline for TECAN plate reader data covering "
+                    f"Built an {JUE['pipeline_stages']}-stage automated analysis pipeline for TECAN plate reader data covering "
                     f"{JUE['strains']} bacterial strains across {JUE['groups']} experimental groups, assessing pesticide "
                     f"bioremediation potential.",
                     "Implemented modified Gompertz growth modeling, Haldane substrate inhibition kinetics, a HistGBT classifier "
@@ -176,13 +182,13 @@ SECTIONS = [
             },
             {
                 "title": "Lead Technician, Aquaculture Lab, Moss Landing Marine Laboratories",
-                "meta": "Spring 2024 – Present",
+                "meta": "Spring 2024 – Spring 2026",
                 "sub": "Mentor: Dr. Luke Gardner",
                 "bullets": [
-                    "Independently designing and managing two purple sea urchin (Strongylocentrotus purpuratus) aquaculture "
+                    "Independently designed and managed two purple sea urchin (Strongylocentrotus purpuratus) aquaculture "
                     "experiments, stocking density optimization and finishing feed roe enhancement, across the full lifecycle "
                     "from hypothesis through manuscript; two manuscripts in preparation.",
-                    "Performing Texture Profile Analysis (TPA) to assess gonad quality and commercial viability; contributing to "
+                    "Performed Texture Profile Analysis (TPA) to assess gonad quality and commercial viability, contributing to "
                     "kelp forest restoration through sustainable urchin ranching.",
                 ],
             },
@@ -215,10 +221,10 @@ SECTIONS = [
                     f"Leave-one-out on {REID['porpoise_loo_condition']} reaches {REID['porpoise_loo_rank1']} rank-1 but is "
                     f"inflated by design and reported only for the gallery-size experiment.",
                     f"Broadnose sevengill shark (<em>{REID['sevengill_species']}</em>), by spot constellation rather than "
-                    f"outline: {REID['sevengill_images']} images catalogued, {REID['sevengill_labelled_individuals']} "
-                    f"individuals labelled, three tracks in parallel ({REID['sevengill_tracks']}). At this data scale "
+                    f"outline: {REID['sevengill_images']} images cataloged, {REID['sevengill_labelled_individuals']} "
+                    f"individuals labeled, three tracks in parallel ({REID['sevengill_tracks']}). At this data scale "
                     f"local-feature aggregation outperforms fine-tuned metric learning, so the zero-shot track leads.",
-                    f"Catalogue platform built to host {REID['platform_scope']}. Gradio interface, SQLite catalog, "
+                    f"Catalog platform built to host {REID['platform_scope']}. Gradio interface, SQLite catalog, "
                     f"Docker deployment.",
                 ],
             },
@@ -260,6 +266,8 @@ SECTIONS = [
         [
             {
                 "bullets": [
+                    "Sambold, D. “Accelerating Data Ingestion into the FathomNet Database.” MBARI Summer Intern Symposium, "
+                    "August 2026, Moss Landing, CA.",
                     "Sambold, D., Gupta, I., & Jorgensen, S. “Assessing Shark Body Condition.” Poster, NEPSS, "
                     "March 2026, Newport, OR.",
                     "Sambold, D., & Gardner, L. “Optimizing Urchin Aquaculture: Carotenoid Application & Pellet "
@@ -657,8 +665,10 @@ def build_html(index_path):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     d = build_docx(OUT / "Sambold_Daniel_CV.docx")
-    p = build_pdf(OUT / "Sambold_Daniel_CV.pdf")
-    for f in (d, p):
+    built = [d]
+    if "--pdf" in sys.argv[1:]:
+        built.append(build_pdf(OUT / "Sambold_Daniel_CV.pdf"))
+    for f in built:
         print(f"{f.name}: {f.stat().st_size:,} bytes")
     n = build_html(ROOT / "index.html")
     print(f"index.html CV block: {n} lines regenerated")

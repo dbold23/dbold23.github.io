@@ -72,7 +72,6 @@ RELAY = {
     'max_range': '1,700 ft',
     'detection_rate': '62%',
     'cost': 'under $100',
-    'commercial_cost': '$100',   # placeholder, see COMMERCIAL below
     'commercial_receiver': '$695',
     'antenna': 'Yagi directional',
     'gain_sweep': '15–45 dB',

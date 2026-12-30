@@ -9,10 +9,6 @@
 
 import { prefersReducedMotion } from './utils.js';
 
-// Where the Mail app posts. Any endpoint that accepts a JSON or form POST and
-// emails it on works — Formspree, Web3Forms, a Worker of your own. Left empty,
-// the app still composes the message and hands it to the visitor's mail client
-// instead, so the form is never a dead end.
 // Where the Mail app posts.
 //
 //   Formspree   MAIL_ENDPOINT = 'https://formspree.io/f/YOUR_ID'

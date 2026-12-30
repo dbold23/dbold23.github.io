@@ -1077,27 +1077,6 @@
 
 .rp-link:hover { background: rgba(61, 157, 217, 0.45); }
 
-.rp-pending {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0;
-  font-size: 0.9rem;
-  font-style: italic;
-  color: var(--rp-body-dim);
-}
-
-.rp-pending::before {
-  content: '';
-  flex: 0 0 auto;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  border: 1px solid rgba(184, 230, 245, 0.5);
-}
-
-.rp-pending + .rp-pending { margin-top: 0.7rem; }
-
 /* ---- Colophon ---- */
 /* The quote already closes with a rule; two of them reads as a gap */
 .rp-quote + .rp-tags {

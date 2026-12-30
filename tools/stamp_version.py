@@ -33,6 +33,9 @@ from pathlib import Path
 
 V2 = Path(__file__).resolve().parent.parent
 TOKEN = re.compile(r'\?v=[0-9a-z]+')
+# What --check compares. Images and videos keep the token of the day they last
+# changed, so only stylesheets and scripts have to agree.
+CODE_TOKEN = re.compile(r'\.(?:css|js)(\?v=[0-9a-z]+)')
 
 # index.html holds the token of record; the JS files carry it in static import
 # specifiers, which cannot be computed.
@@ -45,14 +48,14 @@ def next_token():
 
 
 def check():
-    """Every token in the tree must agree. Exits non-zero if not."""
+    """Every stylesheet and script token must agree. Exits non-zero if not."""
     found = {}
     for rel in TARGETS:
         f = V2 / rel
         if not f.exists():
             continue
-        for m in TOKEN.finditer(f.read_text()):
-            found.setdefault(m.group(0), []).append(rel)
+        for m in CODE_TOKEN.finditer(f.read_text()):
+            found.setdefault(m.group(1), []).append(rel)
 
     if not found:
         print('no tokens found')

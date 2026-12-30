@@ -146,6 +146,7 @@
   object-fit: cover;
   object-position: center 38%;
 }
+.log-media img.log-media-object { object-position: 80% 38%; }
 
 /* Enough darkness under the words to read them, and no more */
 .log-scrim {
@@ -346,6 +347,8 @@
   .log-dot-name { display: none; }
   .log-arrow { width: 40px; height: 40px; font-size: 1.35rem; }
   .log-media img { object-position: center 32%; }
+  /* The words run over the object on a phone, so it drops back */
+  .log-media img.log-media-object { object-position: 80% 38%; opacity: 0.38; }
 }
 
 @media (prefers-reduced-motion: reduce) {

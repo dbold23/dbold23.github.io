@@ -75,6 +75,13 @@ def _clip_size(stem, fallback=(512, 288)):
         return fallback
 
 
+# The keypoint clip both shark panels show. Says which model drew the points, so a
+# reader never takes an old model's output for the current one.
+POSE_CLIP_NOTE = (' <span class="rp-caption-note">Clip shows the ViTPose keypoint model (v2), '
+                  'slowed 3x. Points it cannot see, here the snout and tail outside the frame, '
+                  'are left out rather than guessed.</span>')
+
+
 def video(stem, label):
     w, h = _clip_size(stem)
     return (f'<video class="lazy-video" muted loop playsinline preload="none" '
@@ -116,15 +123,16 @@ PANELS = [
         'title': 'White Shark Ecology &amp; Telemetry',
         'byline': 'Mentor: Dr. Salvador Jorgensen',
         'dateline': 'Spring 2023 – Present &middot; Monterey Bay, California',
-        'abstract': f'An archive running {SHARK["corpus_years"]}, a population of individually recognizable white sharks, and one question underneath all of it: how much of an animal’s health can you read off its body? This work turns that footage into measurements, and runs the fieldwork that keeps producing more of it.',
+        'abstract': f'An archive running {SHARK["corpus_years"]}, a population of individually recognizable white sharks, and one question underneath all of it: how much of an animal’s health can you read off its body? This work is learning to turn that footage into measurements, and runs the fieldwork that keeps producing more of it.',
         'sections': [
             {
                 'title': 'Background',
                 'body': ['Can body condition be measured reliably enough from video to track a population over time?',
                          'Do bite and boat-strike injuries heal at rates that say something about individual condition?',
                          'What are sharks doing when no one is watching, and can sensors tell us?'],
-                'figure': (video('shark-yolo-keypoints', 'Automated keypoint tracking on a swimming white shark'),
-                           f'Automated keypoint tracking turns {SHARK["videos"]} archival videos into measurable landmarks.'),
+                'figure': (video('shark-pose-vitpose', 'Automated keypoint tracking on a swimming white shark'),
+                           f'Automated keypoint tracking, built to turn an archive of {SHARK["videos"]} videos into measurable landmarks.'
+                           + POSE_CLIP_NOTE),
             },
             {
                 'title': 'Field methods',
@@ -136,7 +144,7 @@ PANELS = [
             },
             {
                 'title': 'Results to date',
-                'body': [f'A {SHARK["pose_keypoints"]}-keypoint pose model reaching {SHARK["box_map50"]} {SHARK["box_map50_label"]}, measuring animals from video rather than counting them',
+                'body': [f'A {SHARK["pose_keypoints"]}-keypoint {SHARK["pose_model"]} model reaching {SHARK["pose_pck"]} {SHARK["pose_pck_label"]} on sharks held out of training',
                          f'{SHARK["videos"]} videos, {SHARK["corpus_size"]}, spanning {SHARK["corpus_years"]} across {SHARK["sites"]}',
                          'Multi-year photo-ID series tracking injury healing rates in known individuals',
                          'Dorsal-camera footage and sensor records paired for behavior work, reconstructed in <em>anchor</em>',
@@ -175,13 +183,13 @@ PANELS = [
         'title': 'FathomNet',
         'byline': 'Summer Intern, Bioinspiration Lab',
         'dateline': 'June – August 2026 &middot; Moss Landing, California',
-        'abstract': 'FathomNet is the open image database the deep-sea machine learning community trains on. When I arrived it could only store bounding boxes, so a decade of ROV imagery could say where an animal was but never what shape it was. Over one summer I extended it end to end to hold points and segmentation masks, then filled the existing corpus, scaling from a SAM 2 pilot to a full-corpus SAM 3 run. Every mask is graded rather than accepted, with rejects held back under an explicit deferred count so the accept rate cannot be quietly inflated.',
+        'abstract': 'FathomNet is the open image database the deep-sea machine learning community trains on. It stores bounding boxes, which say where an animal is but not what shape it is. Over one summer I built a working prototype that lets it hold points and segmentation masks, then turned existing boxes into masks, first with SAM 2.1 and then in a full run with SAM 3. Every mask is graded rather than accepted, with rejects held back under an explicit deferred count so the accept rate cannot be quietly inflated.',
         'sections': [
             {
                 'title': 'What came out of it',
-                'body': [f'Annotation geometry went from boxes only to points and COCO compressed-RLE masks, across the data model, the REST API and the Python client',
-                         f'The RLE codec was ported to Java under {FATHOMNET["rle_tests"]} round-trip tests, so masks from SAM or any COCO tool survive the trip byte for byte with no new server dependency',
-                         f'Existing boxes were converted to graded masks database-wide, scaling from a {FATHOMNET["pilot"]} pilot to a full-corpus {FATHOMNET["full_run"]} run',
+                'body': [f'The prototype takes annotation geometry from boxes only to points and COCO compressed-RLE masks, across the data model, the REST API and the Python client',
+                         f'The RLE codec is ported to Java under {FATHOMNET["rle_tests"]} round-trip tests, so masks from SAM or any COCO tool survive the trip byte for byte with no new server dependency',
+                         f'{FATHOMNET["mask_model"]} turned existing boxes into {FATHOMNET["masks"]} graded masks, {FATHOMNET["auto_accepted"]} of them accepted automatically, followed by a full run with {FATHOMNET["full_run"]}',
                          f'Every mask is scored and tiered into {FATHOMNET["grading_tiers"]}, with rejects held under an explicit deferred count so the accept rate cannot be quietly inflated',
                          f'Exports carry the new geometry across {FATHOMNET["export_formats"]} with per-record license propagation'],
                 'figure': (img('assets/panels/fathomnet-masks.avif',
@@ -195,18 +203,14 @@ PANELS = [
         'tags': ['FathomNet', 'Segmentation', 'Open Data', 'Deep Sea Imagery'],
         'crosslink': ('The schema and the orchestrator', [('folder-mbari', 'Technology / MBARI')]),
         'refs_title': 'Talk &amp; paper',
-        'pending': [
-            ('<!-- TODO: drop the recording at assets/mbari-final-presentation.{webm,mp4} and\n'
-             '                             replace this line with:\n'
-             '                        <video class="lazy-video" controls preload="none" width="1280" height="720"\n'
-             '                               aria-label="Recording of the final internship presentation at MBARI">\n'
-             '                            <source src="assets/mbari-final-presentation.webm" type="video/webm">\n'
-             '                            <source src="assets/mbari-final-presentation.mp4" type="video/mp4">\n'
-             '                        </video> -->'),
-            'Recording of the final presentation being added',
-            ('<!-- TODO: swap for <a class="rp-link" href="URL" target="_blank" rel="noopener">Read the paper</a> -->'),
-            'Paper publishing to MBARI’s intern papers site, September 2026',
-        ],
+        'refs_html': (
+            '<video class="rp-talk" controls preload="none" playsinline width="1114" height="720"\n'
+            '       poster="assets/mbari-final-presentation.jpg"\n'
+            '       aria-label="Recording of the final internship talk at MBARI, Accelerating Data Ingestion into the FathomNet Database">\n'
+            '    <source src="assets/mbari-final-presentation.mp4" type="video/mp4">\n'
+            '</video>\n'
+            '<a class="rp-link" href="https://www.mbari.org/wp-content/uploads/Sambold_Daniel.pdf" target="_blank" rel="noopener">Read the paper</a>'
+        ),
     },
 
     {
@@ -224,8 +228,9 @@ PANELS = [
                 'body': ['Validation framework comparing tag-derived kinematics to independent optical ground truth',
                          'DeepLabCut and SLEAP keypoint exports converted into tailbeat frequency, amplitude, and body lengths per second',
                          'Drone and aquarium video speed calibration, with paired multi-tag runs scored by Cohen’s kappa'],
-                'figure': (video('shark-yolo-keypoints', 'Keypoint tracking on a swimming shark, used as optical ground truth'),
-                           'Optical ground truth: video keypoints give a tailbeat the tag can be checked against.'),
+                'figure': (video('shark-pose-vitpose', 'Keypoint tracking on a swimming shark, used as optical ground truth'),
+                           'Optical ground truth: video keypoints give a tailbeat the tag can be checked against.'
+                           + POSE_CLIP_NOTE),
             },
             {
                 'title': 'Evaluation without leakage',
@@ -308,7 +313,7 @@ PANELS = [
         'org': 'Aquaculture Lab, Moss Landing Marine Laboratories',
         'title': 'Sustainable Urchin Aquaculture',
         'byline': 'Lead Technician &middot; Mentor: Dr. Luke Gardner',
-        'dateline': 'Spring 2024 – Present &middot; Moss Landing, California',
+        'dateline': 'Spring 2024 – Spring 2026 &middot; Moss Landing, California',
         'abstract': 'Purple urchins strip a kelp forest and then sit in the barrens they made, starving, with gonads too small to sell. If you can fatten those animals in tanks, removing them stops being a cost center and starts being a fishery. Two experiments test whether that works, run end to end from hypothesis through manuscript. Related work looks at eelgrass (<em>Zostera marina</em>) as a cornerstone for California aquaculture and blue carbon.',
         'lead': (img('assets/panels/aquaculture-facility.avif',
                       'The aquaculture facility at Moss Landing, between two rows of culture tanks'),
@@ -359,7 +364,7 @@ PANELS = [
         'org': 'Jue Lab, CSUMB',
         'title': 'Microbial Bioremediation',
         'byline': 'Research Assistant &middot; Mentor: Dr. Nathaniel Jue',
-        'dateline': 'Spring 2025 – Present &middot; CSUMB',
+        'dateline': 'Spring 2025 – Spring 2026 &middot; CSUMB',
         'abstract': f'{JUE["strains"]} bacterial strains across {JUE["groups"]} experimental groups run by {JUE["operators"]} operators, and one question: will any of them eat a pesticide. The real question underneath is which strains metabolize the compound rather than merely tolerating it, and how confident that call can be given how noisy plate reader data is. Growth curves come off the reader by the thousand, so the analysis had to be automated before the biology could be answered at all.',
         'sections': [
             {
@@ -374,10 +379,10 @@ PANELS = [
             {
                 'title': 'Trusting the call',
                 'body': [f'Scoring {JUE["curves"]} curves by eye is slow and subjective, so a two-stage classifier grades each one good, borderline or bad before it reaches the biology',
-                         f'Trained on {JUE["train_synthetic"]} synthetic curves with known ground truth plus {JUE["train_real"]} audited real ones, at a 70/30 held-out split, reaching {JUE["heldout_accuracy"]}',
-                         f'Then checked against an independent {JUE["validation_curves"]}-curve synthetic suite on a separate seed: {JUE["validation_accuracy"]}, with no data leakage'],
-                'figure': (img('assets/tecan-confusion-matrix.png', 'Confusion matrix for the automated curve quality classifier, scored against synthetic curves with known ground truth'),
-                           'Classifier performance against the synthetic suite, where the true grade of every curve is known. Synthetic is how the grader was trained and measured; the ranking above is what it was then pointed at.'),
+                         f'Trained on {JUE["train_synthetic"]} synthetic curves with known ground truth plus {JUE["train_real"]} audited real ones, at a 70/30 held-out split',
+                         f'Checked on a separate {JUE["validation_curves"]}-curve synthetic benchmark: {JUE["validation_accuracy"]} correct on the {JUE["decidable_curves"]} curves that can fairly be decided. It agrees with a manual audit on {JUE["manual_agreement"]} real curves'],
+                'figure': (img('assets/tecan-benchmark-v2-summary.png', 'Curve quality classifier results on the 1,139-curve synthetic benchmark'),
+                           'Classifier results on synthetic curves, where the true grade of every curve is known.'),
             },
         ],
         'tags': ['Bioremediation', 'Growth Kinetics', 'Bayesian Modeling'],
@@ -394,48 +399,47 @@ PANELS = [
         'dateline': '2024 – Present',
         'record': [
             ('Sites', f'{RELAY["sites"]}'),
-            ('Max range', f'{RELAY["max_range"]} on a {RELAY["antenna"]} antenna'),
-            ('Detection rate', f'{RELAY["detection_rate"]} in field testing'),
-            ('Cost per station', f'{RELAY["cost"]}, against a {RELAY["commercial_receiver"]} commercial receiver'),
+            ('Listens for', 'VHF wildlife tags, 151 MHz'),
+            ('Detector', f'Confirms a tag at {RELAY["snr"]} in simulated noise, {RELAY["gain_db"]} fainter than the first version'),
+            ('Core electronics', f'{RELAY["core_cost"]} for the Raspberry Pi, radio and cellular board, before antenna, power and case'),
         ],
-        'abstract': f'A commercial {RELAY["band"]} telemetry receiver costs {RELAY["commercial_receiver"]}, which is the real reason so much of the world has no telemetry coverage. I built one for {RELAY["cost"]}, deployed it in the Galápagos and across California sites, measured what it actually detects in the field rather than on a datasheet, and taught local teams to build and repair their own.',
+        'abstract': f'A low-cost, open {RELAY["band"]} receiver that listens for radio-tagged animals without anyone standing there with an antenna. I designed and built the stations and their detector, deployed them in the Galápagos and California, and taught local teams to build and repair their own. In 2026 I rewrote the detector: in simulated noise it confirms tags {RELAY["gain_db"]} fainter than the first version.',
         'sections': [
             {
                 'title': 'What the station is',
                 'body': [f'Raspberry Pi 5, RTL-SDR Blog V4 and a SIM7028 NB-IoT modem behind a {RELAY["antenna"]} antenna, logging {RELAY["band"]} wildlife tags and relaying over cellular',
                          f'An auto-calibration sweep tunes SDR gain across {RELAY["gain_sweep"]} on boot, so a station is set up for its site rather than for a bench',
                          'A watchdog daemon checks system health every 60 seconds, because a station that fails quietly is worse than no station'],
-                'figure': (img('assets/relay-station-sunset.avif', 'A relay station deployed in a coastal marsh at sunset'),
-                           'A station on site. Everything above the waterline was assembled from parts under $100.'),
+                'figure': (img('assets/relay-station-sunset.avif', 'A radio tag held over a coastal marsh at sunset'),
+                           'One of the radio tags the stations listen for.'),
             },
             {
                 'title': 'Deployments',
                 'body': ['Galápagos: marine species tracking with local researchers',
                          'California: expanding a VHF telemetry network across multiple coastal sites statewide'],
-                'figure': (img('assets/relay-range-map.png', 'Map of measured detection range around a deployed relay station'),
-                           'Measured detection range around a deployed station.'),
+                'figure': (video('relay-node-modular', 'One enclosure set up three ways: tag listener, environmental logger and gateway'),
+                           'The next station: one enclosure set up as a tag listener, an environmental logger or a gateway. This is the CAD design, not a photo; it has not been built yet.'),
             },
             {
                 'title': 'Tuning in the field',
                 'body': ['Antenna geometry and gain measured on site rather than assumed, because a station is only as good as the day it was set up'],
-                'figure': (img('assets/relay-antenna-analysis.avif', 'Antenna performance analysis from field testing'),
-                           'Antenna analysis from field testing.'),
+                'figure': (video('relay-node-exploded', 'The compact solar node coming apart into its labelled parts'),
+                           'Inside the compact solar node design: solar panel, LoRa antenna, Pi Zero, radio, filter and battery. CAD, not yet built.'),
             },
             {
                 'title': 'What it detects',
-                'body': [f'{RELAY["max_range"]} maximum range at a {RELAY["detection_rate"]} detection rate, measured at Monterey Bay coastal sites rather than quoted from a datasheet',
-                         'Adaptive pulse detection with ghost filtering, and a coefficient of variation test that separates a real repeating tag from noise'],
-                'figure': (img('assets/relay-snr-comparison.png',
-                               'Spectrograms showing how tag pulses appear at strong, medium, weak and very weak signal strengths'),
-                           'How a tag pulse actually looks at four signal strengths, which is what the detection rate is measured against.'),
+                'body': [f'A matched filter for each tag, then a fold at the tag’s beep period, so a tag too faint to see in one beep still shows up over many',
+                         f'In simulated noise it confirms a tag at {RELAY["snr"]} signal to noise, against +9 dB for the first version. A field range walk is still to be scored'],
+                'figure': (img('assets/relay-tag-signal.avif',
+                               'Spectrogram and power trace of a radio tag beeping every 1.078 seconds'),
+                           'Six seconds of a real tag on the bench: a short beep every 1.078 s.'),
             },
             {
                 'title': 'Teaching it out',
                 'body': ['Students assemble a full station end to end, from bare board to a unit logging tags in the field, then site it and maintain it',
                          'Hardware only its builder can repair is a demo. A station a local team can rebuild from parts is infrastructure, and that is the difference the program is built around.'],
-                'figure': (img('assets/relay-detailed-verification.avif',
-                               'Detection verification output from a deployed relay station'),
-                           'Verification from a student-built unit. The test is whether it detects a real tag, not whether it powers on.'),
+                'figure': (img('assets/me with a shark tag and antena.avif', 'Holding a shark tag and a VHF receiving antenna in the field'),
+                           'A shark tag and the handheld antenna used to track one.'),
             },
         ],
         'tags': ['VHF Telemetry', 'Field Instrumentation', 'Galápagos', 'Training'],
@@ -730,15 +734,12 @@ def render(p):
         a(f'{IND}            </ol>')
         a(f'{IND}        </section>')
 
-    # ---- Talk / paper pending state ----
-    if p.get('pending'):
+    # ---- Talk recording and paper link ----
+    if p.get('refs_html'):
         a(f'{IND}        <section class="rp-block">')
-        a(f'{IND}            <h4>{p.get("refs_title", "References")}</h4>')
-        for item in p['pending']:
-            if item.lstrip().startswith('<!--'):
-                a(f'{IND}            {item}')
-            else:
-                a(f'{IND}            <p class="rp-pending">{item}</p>')
+        a(f'{IND}            <h4>{p["refs_title"]}</h4>')
+        for line in p['refs_html'].split('\n'):
+            a(f'{IND}            {line}')
         a(f'{IND}        </section>')
 
     # ---- Presentations, as a gallery: one large stage, the rest on a strip ----

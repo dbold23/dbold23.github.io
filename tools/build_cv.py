@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Build the downloadable CV (.docx and .pdf) from a single content source.
+"""Build the .docx CV and the resume block in index.html from one content source.
+
+The live PDF is NOT built here. It is a separate two-page layout rendered from
+tools/cv/cv.html, and its text differs from SECTIONS below. The
+fpdf version is kept behind --pdf, because it overwrites that file.
 
 Content is merged from the AIS resume (Aug 2026) into the academic CV that the
 site already carried. The home address that appears on the AIS resume is
 deliberately omitted: this file is published on a public website.
 
-Usage:  python3 tools/build_cv.py
+Usage:  python3 tools/build_cv.py          # .docx and index.html
+        python3 tools/build_cv.py --pdf    # also REPLACES the live PDF
 Writes: assets/Sambold_Daniel_CV.docx
-        assets/Sambold_Daniel_CV.pdf
+        index.html, between the CV markers
+        assets/Sambold_Daniel_CV.pdf, only with --pdf
 """
 
 import sys
@@ -51,7 +57,7 @@ SECTIONS = [
                     ("Languages", "Python, R, Java 21, SQL/T-SQL, JavaScript/TypeScript, MATLAB, Bash/Unix"),
                     (
                         "ML & Computer Vision",
-                        "PyTorch, YOLO detection and YOLOv8-pose keypoints, SAM 2 / SAM 3 / SlimSAM segmentation, "
+                        "PyTorch, YOLO detection and ViTPose keypoints, SAM 2 / SAM 3 / SlimSAM segmentation, "
                         "DINOv2 embeddings, ArcFace metric learning, XGBoost, scikit-learn, CNN-LSTM, "
                         "positive-unlabeled learning, active learning and human-in-the-loop annotation, "
                         "leakage-aware subject-level validation, ONNX Runtime",
@@ -95,18 +101,18 @@ SECTIONS = [
                 "meta": "Jun – Aug 2026",
                 "sub": "Monterey Bay Aquarium Research Institute (MBARI), Moss Landing, CA",
                 "bullets": [
-                    "Designed and prototyped a 10-migration SQL Server schema evolution with rollback scripts, restructuring "
+                    "Designed and prototyped a SQL Server schema evolution with migration and rollback scripts, restructuring "
                     "annotations into an observation → localization → geometry hierarchy so multiple contributors' geometries "
                     "attach to one animal while license, observer and review state stay per contribution.",
-                    "Extended FathomNet's annotation data model and REST API from bounding boxes only to point and COCO "
+                    "Prototyped an extension of FathomNet's annotation data model and REST API from bounding boxes only to point and COCO "
                     "compressed-RLE segmentation geometry across JPA entities, repositories, services and resources, porting "
                     "pycocotools' RLE codec to Java with 17 unit tests so masks from SAM or COCO tooling round-trip byte for byte "
                     "with no new dependency.",
                     "Extended MBARI's open-source FathomNet Python client to export point and segmentation annotations alongside "
                     "bounding boxes across COCO, YOLO and Pascal VOC, with per-record license propagation and a gate for datasets "
                     "whose terms are unknown.",
-                    "Converted existing bounding-box annotations into graded segmentation masks across the FathomNet database, "
-                    "scaling from a SAM 2 pilot to a full-corpus SAM 3 run. Built the sharded, crash-safe orchestrator: shard by "
+                    "Converted existing FathomNet bounding boxes into graded segmentation masks, first with SAM 2.1 "
+                    "(1.17 million masks, 869,377 accepted automatically), then in a full run with SAM 3. Built the sharded, crash-safe orchestrator: shard by "
                     "image, a WAL-mode SQLite manifest as a lock-free work queue with BEGIN IMMEDIATE lease claims so a dead "
                     "worker's shards are reclaimed automatically, temp-and-rename commits so a crash never marks a half-written "
                     "shard complete, and one long-lived worker per GPU with the model loaded once.",
@@ -119,7 +125,7 @@ SECTIONS = [
                     "Built a dataset planning tool that characterizes a proposed ML training slice of an annotated survey imagery "
                     "corpus from bounded SQL aggregates: an exclusion waterfall attributing every dropped annotation to one named "
                     "stage, per-concept trainability thresholds and the untrainable long tail, train/test leakage counts under "
-                    "four candidate split keys, and unlabelled-positive contamination.",
+                    "four candidate split keys, and unlabeled-positive contamination.",
                 ],
             },
             {
@@ -140,19 +146,20 @@ SECTIONS = [
                 ],
             },
             {
-                "title": "Undergraduate Researcher, Ocean Predator Ecology Lab, CSUMB",
+                "title": "Researcher, Ocean Predator Ecology Lab, CSUMB",
                 "meta": "Spring 2023 – Present",
                 "sub": "Mentor: Dr. Salvador Jorgensen",
                 "bullets": [
                     f"Developed multiple computer vision pipelines for pose detection and automated shark morphometric "
                     f"analysis across {SHARK['videos']} archival videos ({SHARK['corpus_size']}, {SHARK['corpus_years']}, "
-                    f"{SHARK['site_count']} sites), reaching {SHARK['box_map50']} {SHARK['box_map50_label']}, with a SQLite "
+                    f"{SHARK['site_count']} sites), with a {SHARK['pose_keypoints']}-keypoint {SHARK['pose_model']} model reaching "
+                    f"{SHARK['pose_pck']} {SHARK['pose_pck_label']} on sharks held out of training and a SQLite "
                     f"backend structured around Darwin Core concepts.",
                     "Built an active learning pipeline with an iterative human-in-the-loop platform for pose, segmentation and "
                     "3D interpretation tasks.",
                     f"Built SharkScarAnnotator, a multi-annotator platform whose {SHARK['annotator_skeleton_points']}-point "
-                    f"labelling skeleton feeds the {SHARK['pose_keypoints']}-keypoint pose model, with consensus scoring "
-                    f"weighted by annotator experience and confidence.",
+                    f"labeling skeleton feeds the {SHARK['pose_keypoints']}-keypoint pose model, with consensus scoring "
+                    f"that counts agreement per scar and treats \"no scar here\" as a vote.",
                     "Processing accelerometer and magnetometer sensor data alongside dorsal-mounted camera video to correlate "
                     "movement signatures with observed white shark behaviors.",
                     "Performed computational fluid dynamics analysis (OpenFOAM) of acoustic tags mounted to shark dorsal fins, "
@@ -161,28 +168,27 @@ SECTIONS = [
             },
             {
                 "title": "Research Assistant, Jue Lab, CSUMB",
-                "meta": "Spring 2025 – Present",
+                "meta": "Spring 2025 – Spring 2026",
                 "sub": "Mentor: Dr. Nathaniel Jue",
                 "bullets": [
-                    f"Built a {JUE['pipeline_stages']}-stage automated analysis pipeline for TECAN plate reader data covering "
+                    f"Built an {JUE['pipeline_stages']}-stage automated analysis pipeline for TECAN plate reader data covering "
                     f"{JUE['strains']} bacterial strains across {JUE['groups']} experimental groups, assessing pesticide "
                     f"bioremediation potential.",
-                    "Implemented modified Gompertz growth modeling, Haldane substrate inhibition kinetics, a HistGBT classifier "
-                    "for automated curve quality screening, and Bayesian hierarchical modeling with bootstrap confidence "
-                    f"intervals; trained the curve-quality classifier on {JUE['train_synthetic']} synthetic and "
-                    f"{JUE['train_real']} audited real curves, then validated it against an independent "
-                    f"{JUE['validation_curves']}-curve synthetic suite at {JUE['validation_accuracy']} accuracy.",
+                    "Implemented modified Gompertz growth modeling, Haldane substrate inhibition kinetics, automated curve "
+                    "quality screening, and Bayesian hierarchical modeling with bootstrap confidence "
+                    f"intervals; the curve grader is {JUE['validation_accuracy']} correct on the "
+                    f"{JUE['decidable_curves']} decidable curves of a {JUE['validation_curves']}-curve synthetic benchmark.",
                 ],
             },
             {
                 "title": "Lead Technician, Aquaculture Lab, Moss Landing Marine Laboratories",
-                "meta": "Spring 2024 – Present",
+                "meta": "Spring 2024 – Spring 2026",
                 "sub": "Mentor: Dr. Luke Gardner",
                 "bullets": [
-                    "Independently designing and managing two purple sea urchin (Strongylocentrotus purpuratus) aquaculture "
+                    "Independently designed and managed two purple sea urchin (Strongylocentrotus purpuratus) aquaculture "
                     "experiments, stocking density optimization and finishing feed roe enhancement, across the full lifecycle "
                     "from hypothesis through manuscript; two manuscripts in preparation.",
-                    "Performing Texture Profile Analysis (TPA) to assess gonad quality and commercial viability; contributing to "
+                    "Performed Texture Profile Analysis (TPA) to assess gonad quality and commercial viability, contributing to "
                     "kelp forest restoration through sustainable urchin ranching.",
                 ],
             },
@@ -215,10 +221,10 @@ SECTIONS = [
                     f"Leave-one-out on {REID['porpoise_loo_condition']} reaches {REID['porpoise_loo_rank1']} rank-1 but is "
                     f"inflated by design and reported only for the gallery-size experiment.",
                     f"Broadnose sevengill shark (<em>{REID['sevengill_species']}</em>), by spot constellation rather than "
-                    f"outline: {REID['sevengill_images']} images catalogued, {REID['sevengill_labelled_individuals']} "
-                    f"individuals labelled, three tracks in parallel ({REID['sevengill_tracks']}). At this data scale "
+                    f"outline: {REID['sevengill_images']} images cataloged, {REID['sevengill_labelled_individuals']} "
+                    f"individuals labeled, three tracks in parallel ({REID['sevengill_tracks']}). At this data scale "
                     f"local-feature aggregation outperforms fine-tuned metric learning, so the zero-shot track leads.",
-                    f"Catalogue platform built to host {REID['platform_scope']}. Gradio interface, SQLite catalog, "
+                    f"Catalog platform built to host {REID['platform_scope']}. Gradio interface, SQLite catalog, "
                     f"Docker deployment.",
                 ],
             },
@@ -226,10 +232,10 @@ SECTIONS = [
                 "title": "VHF Wildlife Tag Detection System",
                 "meta": "2024 – Present",
                 "bullets": [
-                    f"Raspberry Pi 5, RTL-SDR Blog V4 and SIM7028 NB-IoT receiver with adaptive pulse detection, "
-                    f"auto-calibration and field-tested gain sweep optimization. Measured {RELAY['max_range']} maximum range at "
-                    f"a {RELAY['detection_rate']} detection rate for {RELAY['cost']} in components, against a "
-                    f"{RELAY['commercial_receiver']} commercial receiver, adding autonomous logging and cellular relay.",
+                    f"Low-cost Raspberry Pi 5, RTL-SDR Blog V4 and SIM7028 NB-IoT receiver ({RELAY['core_cost']} in core electronics) with adaptive pulse detection, "
+                    f"boot-time gain calibration, autonomous logging and cellular relay. Rewrote the detector in 2026: in "
+                    f"simulated noise it confirms a tag at {RELAY['snr']} signal to noise, {RELAY['gain_db']} fainter "
+                    f"than the first version.",
                 ],
             },
             {
@@ -247,6 +253,7 @@ SECTIONS = [
         [
             {
                 "bullets": [
+                    "Sambold, D. Contribution-level licensing for the FathomNet Database. MBARI Summer Intern Papers, 2026.",
                     "Sambold, D., & Gardner, L. Effects of Stocking Density on Gonad Development and Survival in Purple Sea "
                     "Urchin (Strongylocentrotus purpuratus) Aquaculture. In prep.",
                     "Sambold, D., & Gardner, L. Examining Finishing Feed Applications for Purple Urchin "
@@ -260,6 +267,8 @@ SECTIONS = [
         [
             {
                 "bullets": [
+                    "Sambold, D. “Accelerating Data Ingestion into the FathomNet Database.” MBARI Summer Intern Symposium, "
+                    "August 2026, Moss Landing, CA.",
                     "Sambold, D., Gupta, I., & Jorgensen, S. “Assessing Shark Body Condition.” Poster, NEPSS, "
                     "March 2026, Newport, OR.",
                     "Sambold, D., & Gardner, L. “Optimizing Urchin Aquaculture: Carotenoid Application & Pellet "
@@ -657,8 +666,10 @@ def build_html(index_path):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     d = build_docx(OUT / "Sambold_Daniel_CV.docx")
-    p = build_pdf(OUT / "Sambold_Daniel_CV.pdf")
-    for f in (d, p):
+    built = [d]
+    if "--pdf" in sys.argv[1:]:
+        built.append(build_pdf(OUT / "Sambold_Daniel_CV.pdf"))
+    for f in built:
         print(f"{f.name}: {f.stat().st_size:,} bytes")
     n = build_html(ROOT / "index.html")
     print(f"index.html CV block: {n} lines regenerated")

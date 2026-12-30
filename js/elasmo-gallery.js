@@ -10,21 +10,26 @@ import { prefersReducedMotion } from './utils.js';
 
 const DIR = 'assets/models/elasmo/';
 
-// Only the calm, smooth behaviours are offered. No feeding or biting clips,
-// and none of the big dramatic set pieces.
+// Three behaviours each: the ones that show how that animal moves. Calm, smooth
+// clips only, no biting and none of the big dramatic set pieces.
+// `scale` brings a model built at another size to the one unit the rest use;
+// `names` words clips whose own names say little; `more` links a full page.
 const SPECIES = [
+  { key: 'whale-shark', name: 'Whale shark', sci: 'Rhincodon typus', scale: 0.8,
+    featured: ['Cruise', 'Feeding', 'Turn'], names: { Cruise: 'Swim', Feeding: 'Filter feed' },
+    more: { href: 'whale-shark/', text: 'See inside' } },
   { key: 'white-shark', name: 'White shark', sci: 'Carcharodon carcharias',
-    featured: ['swim_thunniform', 'glide', 'burst', 'surface_swim', 'surface_arc', 'side_roll'] },
+    featured: ['swim_thunniform', 'burst', 'side_roll'] },
   { key: 'scalloped-hammerhead', name: 'Scalloped hammerhead', sci: 'Sphyrna lewini',
-    featured: ['swim_subcarangiform', 'glide', 'school_cruise', 'corkscrew_left', 'side_swim_left'] },
+    featured: ['swim_subcarangiform', 'side_swim_left', 'corkscrew_left'] },
   { key: 'bat-ray', name: 'Bat ray', sci: 'Myliobatis californica',
-    featured: ['swim_myliobatid', 'glide', 'glide_turn_left', 'jump'] },
+    featured: ['swim_myliobatid', 'glide_turn_left', 'jump'] },
   { key: 'leopard-shark', name: 'Leopard shark', sci: 'Triakis semifasciata',
     featured: ['swim_subcarangiform', 'glide', 'turn_left'] },
   { key: 'blacktip-shark', name: 'Blacktip shark', sci: 'Carcharhinus limbatus',
-    featured: ['swim_carangiform', 'glide', 'burst', 'ascent', 'descent'] },
+    featured: ['swim_carangiform', 'burst', 'ascent'] },
   { key: 'round-stingray', name: 'Round stingray', sci: 'Urobatis halleri',
-    featured: ['swim_undulatory', 'glide', 'glide_turn_left', 'bury'] },
+    featured: ['swim_undulatory', 'glide', 'bury'] },
   { key: 'pycnopodia', name: 'Sunflower sea star', sci: 'Pycnopodia helianthoides',
     featured: ['crawl', 'arm_raise', 'righting'] },
 ];
@@ -33,7 +38,7 @@ const SPECIES = [
 // another clip; on their own they show a still animal
 const HIDE = /^layer_|\+|^eyes$/;
 
-const label = (n) => n.replace(/_/g, ' ').replace(/\b(left|right)\b/, '($1)');
+const label = (n) => n.replace(/^swim_.*/, 'swim').replace(/_/g, ' ').replace(/\b(left|right)\b/, '($1)');
 
 let THREE = null;
 let GLTFLoader = null;
@@ -142,6 +147,7 @@ if (root) {
     if (!(await boot())) return;
 
     const my = ++token;
+    loadingEl.textContent = 'Loading model…';
     loadingEl.classList.add('show');
     let gltf = cache.get(sp.key);
     if (!gltf) {
@@ -180,6 +186,7 @@ if (root) {
     const holder = new THREE.Group();
     model.position.sub(c);
     holder.add(model);
+    holder.scale.setScalar(sp.scale || 1);
     scene.add(holder);
 
     const clips = gltf.animations.filter((a) => !HIDE.test(a.name) && sp.featured.includes(a.name));
@@ -204,10 +211,17 @@ if (root) {
       b.type = 'button';
       b.className = 'ev-clip';
       b.dataset.clip = n;
-      b.textContent = label(n);
+      b.textContent = sp.names?.[n] || label(n);
       b.addEventListener('click', () => play(n));
       clipsEl.appendChild(b);
     });
+    if (sp.more) {
+      const a = document.createElement('a');
+      a.className = 'ev-clip ev-inside';
+      a.href = sp.more.href;
+      a.textContent = sp.more.text;
+      clipsEl.appendChild(a);
+    }
     markClip();
   }
 

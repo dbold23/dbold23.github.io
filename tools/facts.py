@@ -13,19 +13,23 @@ is where the measurement is described alongside its protocol.
 # ---------------------------------------------------------------- sharks ----
 
 SHARK = {
-    # index.html folder-shark-morpho
-    'box_map50': '0.96',
-    'box_map50_label': 'box mAP50',
+    # index.html folder-shark-morpho. Keypoint model: ViTPose-B v2 (Apache-2.0; v1 with
+    # visibility training, DARK peak refinement), scored once on
+    # the locked test: 110 unique images of 23 animals, none in training. The old "0.96 box mAP50" was a
+    # box-detection score from a 72-image YOLO run on an ungrouped split, quoted as if it were
+    # the pose result. Never quote the YOLO v3/v4 numbers: their splits leaked.
+    'pose_model': 'ViTPose',
+    'pose_pck': '92.5%',
+    'pose_pck_label': 'PCK@0.1',
     'videos': '4,850',
     'corpus_size': '661 GB',
-    'corpus_years': '2012–2026',
+    'corpus_years': '2012–2025',
     'sites': 'Año Nuevo, Aptos, the Farallon Islands and Point Reyes',
     'site_count': '4',
     'pipeline_stages': '8',
-    # Two distinct schemas. The pose model and the annotation platform are not the
-    # same thing and have never had the same number of points.
+    # Same 16 points in both since the annotator moved to skeleton v2.
     'pose_keypoints': '16',
-    'annotator_skeleton_points': '15',
+    'annotator_skeleton_points': '16',
 }
 
 # ------------------------------------------------------------- porpoise -----
@@ -69,13 +73,16 @@ REID = {
 # ---------------------------------------------------------------- relay -----
 
 RELAY = {
-    'max_range': '1,700 ft',
-    'detection_rate': '62%',
-    'cost': 'under $100',
-    'commercial_cost': '$100',   # placeholder, see COMMERCIAL below
-    'commercial_receiver': '$695',
+    # Synthetic noise, ten seeds per point: the old detector confirms a tag at +9 dB, the new
+    # chain at -18 dB (10 of 10). -21 dB was 1 of 10, so do not quote it. The old
+    # "1,700 ft at 62%" came from eight tests with the previous detector and is off the site.
+    # Core electronics, Dec 2026: Pi 5 2GB $77.50 + RTL-SDR V4L $37.95 + SIM7028 HAT $16-18
+    # = about $131-134. The lab order list gives 50 + 40 + 40 = $130. "Under $100" is wrong.
+    'core_cost': 'about $130',
+    'snr': '−18 dB',
+    'gain_db': '27 dB',
     'antenna': 'Yagi directional',
-    'gain_sweep': '15–45 dB',
+    'gain_sweep': '10–49.6 dB',
     'band': 'VHF',               # not acoustic. The tags are VHF.
     'sites': 'the Galápagos and multiple California coastal sites',
 }
@@ -95,15 +102,17 @@ JUE = {
     'groups': '6',
     'curves': '161',
     'operators': '3',
+    # The held-out 99.5% and 98.7% figures were withdrawn when the benchmark was rebuilt.
     # README.md:58 — 480 synthetic + 85 real audited curves are the TRAINING
     # set, at a 70/30 held-out split. The independent validation is a separate
     # 555-curve suite on a different seed (README.md:83). Calling 480 the
     # validation set, as this file used to, swapped the two.
     'train_synthetic': '480',
     'train_real': '85',
-    'validation_curves': '555',
-    'validation_accuracy': '98.7%',
-    'heldout_accuracy': '99.5%',
+    'validation_curves': '1,139',
+    'decidable_curves': '960',
+    'validation_accuracy': '87.6%',
+    'manual_agreement': '74 of 85',
 }
 
 # --------------------------------------------------------------- habhub -----
@@ -111,7 +120,7 @@ JUE = {
 HABHUB = {
     'features': '47',
     'apis': '3 custom REST APIs',
-    'dashboards': 'dual dashboards, one for growers and one for public safety',
+    'dashboards': 'dashboards for growers and public safety',
     'award': '1st Place, NOAA SatHack 2025',
     'award_date': 'October 2025',
     # A talk about HABHub cannot predate the hackathon that produced it
@@ -125,8 +134,12 @@ FATHOMNET = {
     'rle_tests': '17',
     'export_formats': 'COCO, YOLO and Pascal VOC',
     'grading_tiers': 'accept, review and reject',
-    'pilot': 'SAM 2',
+    # The counts are from the SAM 2.1 run. The full SAM 3 run is Dan's word (Dec 2026);
+    # its own mask count is not on record here, so do not attach these counts to it.
+    'mask_model': 'SAM 2.1',
     'full_run': 'SAM 3',
+    'masks': '1.17 million',
+    'auto_accepted': '869,377',
 }
 
 # ---------------------------------------------------------------- diving ----

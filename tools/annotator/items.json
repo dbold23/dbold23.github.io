@@ -1,0 +1,8 @@
+[
+ {"id": "open_ws_scars", "photo": "white_shark_right", "name": "White shark scars.jpg", "code": "SW_SCARS", "task": "scars"},
+ {"id": "open_ws_points", "photo": "white_shark_left", "name": "White shark points.jpg", "code": "SW_POINTS"},
+ {"id": "open_ham_points", "photo": "hammerhead_side", "name": "Hammerhead points.jpg", "code": "SW_POINTS", "schema": "hammerhead_side"},
+ {"id": "open_ray_points", "photo": "bat_ray", "name": "Bat ray points, from above.jpg", "code": "SW_POINTS", "schema": "bat_ray_top"},
+ {"id": "open_leo_points", "photo": "leopard_top", "name": "Leopard shark points, from above.jpg", "code": "SW_POINTS", "schema": "leopard_top"},
+ {"id": "open_ham_many", "photo": "hammerheads", "name": "Several sharks at once.jpg", "code": "SW_SEVERAL", "schema": "hammerhead_side"}
+]

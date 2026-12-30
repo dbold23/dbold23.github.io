@@ -1,0 +1,103 @@
+{
+ "about": "Template-space landmarks (+y snout, +z dorsal, -x = the shark's left) for the 3D pose guide. Placed by hand by the lab on the model, 2026-12-21. Right flank = x mirrored.",
+ "order": [
+  "snout_tip",
+  "eye_center",
+  "gill_slit_front",
+  "gill_slit_back",
+  "pectoral_base_front",
+  "pectoral_fin_tip",
+  "pectoral_base_back",
+  "dorsal_fin_tip",
+  "dorsal_base_front",
+  "dorsal_base_back",
+  "second_dorsal_tip",
+  "pelvic_fin_tip",
+  "anal_fin_tip",
+  "caudal_notch",
+  "caudal_upper_tip",
+  "caudal_lower_tip"
+ ],
+ "left": {
+  "snout_tip": [
+   0.0111,
+   2.2724,
+   -0.1207
+  ],
+  "eye_center": [
+   -0.2255,
+   1.9736,
+   -0.1333
+  ],
+  "gill_slit_front": [
+   -0.3263,
+   1.1751,
+   0.0581
+  ],
+  "gill_slit_back": [
+   -0.2911,
+   0.7913,
+   0.0955
+  ],
+  "pectoral_base_front": [
+   -0.3702,
+   0.8971,
+   -0.3791
+  ],
+  "pectoral_fin_tip": [
+   -0.9772,
+   0.3129,
+   -0.6293
+  ],
+  "pectoral_base_back": [
+   -0.3574,
+   0.356,
+   -0.4086
+  ],
+  "dorsal_fin_tip": [
+   -0.0003,
+   0.0325,
+   0.67
+  ],
+  "dorsal_base_front": [
+   -0.0171,
+   0.4305,
+   0.2731
+  ],
+  "dorsal_base_back": [
+   -0.0008,
+   -0.1232,
+   0.202
+  ],
+  "second_dorsal_tip": [
+   -0.0053,
+   -1.2686,
+   0.0577
+  ],
+  "pelvic_fin_tip": [
+   -0.0466,
+   -0.9365,
+   -0.389
+  ],
+  "anal_fin_tip": [
+   -0.0063,
+   -1.3771,
+   -0.3582
+  ],
+  "caudal_notch": [
+   -0.0383,
+   -1.8525,
+   -0.1657
+  ],
+  "caudal_upper_tip": [
+   -0.018,
+   -2.2608,
+   0.4766
+  ],
+  "caudal_lower_tip": [
+   -0.012,
+   -2.154,
+   -0.6698
+  ]
+ }
+}

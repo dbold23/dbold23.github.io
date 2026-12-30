@@ -1,0 +1,100 @@
+{
+ "white_shark_right": {
+  "what": "White shark",
+  "by": "brendanboyd",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/252279056",
+  "photo_id": 451580189
+ },
+ "white_shark_left": {
+  "what": "White shark",
+  "by": "brendanboyd",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/252279056",
+  "photo_id": 451580161
+ },
+ "white_shark_flank": {
+  "what": "White shark",
+  "by": "Robin White",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/339695873",
+  "photo_id": 618009666
+ },
+ "fin_query": {
+  "what": "White shark",
+  "by": "Barry Langdon-Lassagne",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/83213118",
+  "photo_id": 136645945
+ },
+ "fin_same": {
+  "what": "White shark",
+  "by": "Barry Langdon-Lassagne",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/83213118",
+  "photo_id": 136645932
+ },
+ "fin_a": {
+  "what": "White shark",
+  "by": "Pierre Tellier",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/578812",
+  "photo_id": 300047790
+ },
+ "hammerhead_side": {
+  "what": "Hammerhead",
+  "by": "Dan Schofield",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/303471888",
+  "photo_id": 546965870
+ },
+ "hammerhead_scar": {
+  "what": "Hammerhead",
+  "by": "Daniel Z",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/255216215",
+  "photo_id": 457319918
+ },
+ "hammerheads": {
+  "what": "Hammerheads",
+  "by": "Daniel Z",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/255216215",
+  "photo_id": 722464720
+ },
+ "bat_ray": {
+  "what": "Bat ray",
+  "by": "Gavin Skeen",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/392022037",
+  "photo_id": 718373020
+ },
+ "leopard_top": {
+  "what": "Leopard shark",
+  "by": "Gavin Skeen",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/392008468",
+  "photo_id": 718352068
+ },
+ "leopard_side": {
+  "what": "Leopard shark",
+  "by": "Gavin Skeen",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/392008468",
+  "photo_id": 718352067
+ },
+ "whale_shark_a": {
+  "what": "Whale shark",
+  "by": "Daniel Benák",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/134590116",
+  "photo_id": 229381770
+ },
+ "whale_shark_b": {
+  "what": "Whale shark",
+  "by": "Daniel Benák",
+  "licence": "CC BY 4.0",
+  "url": "https://www.inaturalist.org/observations/134590116",
+  "photo_id": 229381779
+ }
+}

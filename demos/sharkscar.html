@@ -1,267 +1,72 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="/demos/sharkscar/shim.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shark Scar Annotator</title>
-  <link rel="stylesheet" href="sharkscar/css/styles.css?v=32" />
-  <link rel="stylesheet" href="sharkscar/css/gamification.css?v=12" />
-  <link rel="stylesheet" href="sharkscar/css/signals.css?v=2" />
-  <link rel="stylesheet" href="sharkscar/css/panel_ui.css?v=4" />
-  <link rel="stylesheet" href="sharkscar/css/objects.css?v=2" />
-  <link rel="stylesheet" href="sharkscar/css/work_queue.css?v=7" />
-  <link rel="stylesheet" href="sharkscar/css/frame_context.css?v=6" />
-  <link rel="stylesheet" href="sharkscar/css/tutorial.css?v=1" />
-  <link rel="stylesheet" href="sharkscar/css/signals_review.css?v=6" />
-  <style>
-    .demo-banner {
-      background: linear-gradient(90deg, #0a2463, #1e5f8c);
-      color: #e8f6ff; font-size: 12.5px; line-height: 1.5;
-      padding: 9px 20px; text-align: center;
-      border-bottom: 1px solid #2a7fb8; letter-spacing: 0.01em;
-    }
-    .demo-banner strong { color: #7fdcff; font-weight: 700; }
-    .demo-banner { display: flex; align-items: center; gap: 14px; justify-content: center; }
-    /* On a phone the demo takes over the tab; without this the only way back
-       to the portfolio is the browser's own chrome. */
-    .demo-back {
-      flex: 0 0 auto;
-      padding: 4px 11px; border-radius: 6px;
-      background: rgba(255,255,255,0.16);
-      color: #eaf8ff; text-decoration: none; font-weight: 600; white-space: nowrap;
-    }
-    .demo-back:hover { background: rgba(255,255,255,0.3); }
-    @media (max-width: 640px) { .demo-banner { flex-wrap: wrap; gap: 8px; } }
-    @media (max-width: 640px) { .demo-banner { font-size: 11.5px; padding: 8px 14px; } }
-  </style>
-  <script>
-  /* ------------------------------------------------------------------
-     Mock API for the public demo of the Shark Scar Annotator.
-
-     The real platform is a Flask app over a catalog database, Google Drive
-     and SAM2. None of that is here. Every /api/ and /auth/ call is answered
-     from canned data so the annotation tools run their real code paths --
-     frame capture, segmentation, keypoints, the scar form, the work queue --
-     against one sample clip and a handful of invented encounters.
-
-     The app is written defensively (a failed fetch falls back to defaults
-     rather than throwing), so the long tail of admin, ingest and MLOps
-     routes gets a benign empty payload rather than a bespoke fixture.
-  ------------------------------------------------------------------ */
-  (function () {
-    'use strict';
-
-    var DEMO_VIDEO = '../assets/shark-pose-vitpose.mp4';
-
-    var USER = { email: 'demo@example.org', name: 'Demo Annotator', role: 'annotator', is_admin: false };
-
-    function vid(id, name, code, site, status, extra) {
-      var v = { id: id, video_name: name, encounter_code: code, site: site, status: status,
-                video_path: DEMO_VIDEO, media_type: 'video', completed_at: null };
-      for (var k in (extra || {})) v[k] = extra[k];
-      return v;
-    }
-
-    var VIDEOS = [
-      vid('v-demo-01', 'APT26031401.mp4', 'APT26031401', 'Site A', 'assigned'),
-      vid('v-demo-02', 'APT26031802.mp4', 'APT26031802', 'Site A', 'in_progress'),
-      vid('v-demo-03', 'BRW26040903.mp4', 'BRW26040903', 'Site B', 'complete', { completed_at: '2026-08-14' }),
-      vid('v-demo-04', 'BRW26041104.mp4', 'BRW26041104', 'Site B', 'assigned'),
-      vid('v-demo-05', 'TMB26052205.mp4', 'TMB26052205', 'Site C', 'in_progress'),
-      vid('v-demo-06', 'TMB26052806.mp4', 'TMB26052806', 'Site C', 'assigned'),
-      vid('v-demo-07', 'TMB26060107.mp4', 'TMB26060107', 'Site C', 'complete', { completed_at: '2026-08-19' })
-    ];
-
-    /* Stand-in for a SAM2 mask: a soft ellipse around the clicked point,
-       returned as the base64 PNG the real endpoint would send back. */
-    function fakeMask(points, isBody) {
-      var W = 1280, H = 720;
-      var cx = (points && points[0] ? points[0][0] : W / 2);
-      var cy = (points && points[0] ? points[0][1] : H / 2);
-      var rx = isBody ? 380 : 78, ry = isBody ? 140 : 52;
-      var cv = document.createElement('canvas');
-      cv.width = W; cv.height = H;
-      var g = cv.getContext('2d');
-      g.fillStyle = '#ffffff';
-      g.beginPath();
-      g.ellipse(cx, cy, rx, ry, isBody ? -0.06 : 0.2, 0, Math.PI * 2);
-      g.fill();
-      return {
-        mask_b64: cv.toDataURL('image/png').split(',')[1],
-        bbox: [Math.max(0, cx - rx), Math.max(0, cy - ry), Math.min(W, cx + rx), Math.min(H, cy + ry)]
-      };
-    }
-
-    var DEMO_NOTE = 'Demo mode — not persisted.';
-
-    function route(path, search, method, body) {
-      var q = new URLSearchParams(search || '');
-
-      // ---- identity -------------------------------------------------
-      if (path === '/auth/me') return USER;
-      if (path === '/auth/login' || path === '/api/auth/access-token') {
-        return { url: null, message: 'Sign-in is disabled in the demo.' };
-      }
-
-      // ---- feature flags --------------------------------------------
-      if (path === '/api/config/features') {
-        return { effort_record: false, gamification: true, ingest: false, mlops: false, drive: false };
-      }
-
-      // ---- annotator stats (gamification panel) ---------------------
-      if (path === '/api/me/stats') {
-        return {
-          gamification: { enabled: true },
-          annotations_total: 128, annotations_week: 17, streak_days: 4,
-          videos_completed: 9, quality_score: 0.93,
-          goal: { current: 128, target: 150 },
-          team_goal: { enabled: false }
-        };
-      }
-      if (path === '/api/me/team-goal/opt-in') return { success: true, opted_in: false, message: DEMO_NOTE };
-
-      // ---- videos ----------------------------------------------------
-      if (path === '/api/videos' && method === 'GET') return { videos: VIDEOS };
-      if (path === '/api/videos' && method === 'POST') {
-        return { id: 'v-demo-new', video_name: (body && body.video_name) || 'new.mp4', status: 'assigned' };
-      }
-      if (/^\/api\/videos\/[^/]+\/complete$/.test(path)) {
-        return { success: true, next_video: null, message: 'Demo mode — completion not recorded.' };
-      }
-      if (/^\/api\/videos\/[^/]+\/(status|assign)$/.test(path)) return { success: true, message: DEMO_NOTE };
-
-      // ---- frames & segmentation ------------------------------------
-      if (path === '/api/frames/enhance') return { frame_b64: body && body.frame_b64 };
-      if (path === '/api/frames/segment') return fakeMask(body && body.points, !!(body && body.is_body));
-      if (path === '/api/frames/context') return { frames: [], message: DEMO_NOTE };
-      if (path === '/api/frames') return { frames: [] };
-
-      // ---- annotations ----------------------------------------------
-      if (path === '/api/annotations' && method === 'POST') {
-        return { success: true, id: 'ann-demo-' + Math.floor(Math.random() * 1e6), message: DEMO_NOTE };
-      }
-      if (/^\/api\/annotations\/video\/[^/]+$/.test(path)) return { annotations: [] };
-      if (path === '/api/annotations') return { annotations: [] };
-
-      // ---- export ----------------------------------------------------
-      if (/^\/api\/export\//.test(path)) {
-        return { success: true, rows: 0,
-                 message: 'Export is disabled in the demo. The real platform writes COCO JSON, Google Forms CSV, keypoint CSV and a 3-tab Google Sheet.' };
-      }
-
-      // ---- everything else -------------------------------------------
-      // Admin, ingest, MLOps, Drive and catalog routes. The app treats a
-      // failed or empty read as "feature unavailable" and falls back, so a
-      // single shaped-empty payload keeps the whole UI coherent.
-      var disabled =
-        /^\/api\/admin\//.test(path) ? 'Admin tools are disabled in the demo.' :
-        /^\/api\/ingest\//.test(path) ? 'Ingest is disabled in the demo.' :
-        /^\/api\/drive\//.test(path) ? 'Google Drive is not connected in the demo.' : DEMO_NOTE;
-
-      return {
-        success: true, message: disabled,
-        items: [], videos: [], encounters: [], candidates: [], batches: [], trips: [],
-        annotators: [], workload: [], rows: [], files: [], folders: [], proposals: [],
-        anomalies: [], scorecards: [], gold: [], practice: [], frames: [],
-        summary: {}, stats: {}, status: {}, config: {}, data: {}, total: 0
-      };
-    }
-
-    function json(body) {
-      var text = JSON.stringify(body);
-      if (typeof Response === 'function') {
-        return Promise.resolve(new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } }));
-      }
-      return Promise.resolve({ ok: true, status: 200,
-        json: function () { return Promise.resolve(JSON.parse(text)); },
-        text: function () { return Promise.resolve(text); } });
-    }
-
-    var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-
-    window.fetch = function (input, init) {
-      var url = (typeof input === 'string') ? input : (input && input.url) || '';
-      var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-      var path = url, search = '';
-      var h = path.indexOf('#'); if (h !== -1) path = path.slice(0, h);
-      var qi = path.indexOf('?');
-      if (qi !== -1) { search = path.slice(qi + 1); path = path.slice(0, qi); }
-      if (/^https?:\/\//i.test(path)) { try { var u = new URL(path); path = u.pathname; search = u.search.slice(1); } catch (e) {} }
-
-      if (path.indexOf('/api/') === 0 || path.indexOf('/auth/') === 0) {
-        var parsed = null;
-        try { parsed = init && init.body && typeof init.body === 'string' ? JSON.parse(init.body) : null; } catch (e) {}
-        return json(route(path, search, method, parsed));
-      }
-      if (nativeFetch) return nativeFetch(input, init);
-      return Promise.reject(new Error('fetch unavailable'));
-    };
-
-    window.addEventListener('load', function () {
-      // The player takes /api/videos/<id>/stream as a <video src>, which never
-      // passes through fetch. Point it at the bundled sample clip instead.
-      if (window.videoPlayer && typeof window.videoPlayer.load === 'function') {
-        var origLoad = window.videoPlayer.load.bind(window.videoPlayer);
-        window.videoPlayer.load = function (p) {
-          return origLoad(/^\/api\/videos\/.*\/stream$/.test(p || '') ? DEMO_VIDEO : p);
-        };
-      }
-      if (window.AppState) {
-        window.AppState._showLogin = function () {};
-        var hu = document.getElementById('header-user');
-        if (hu) hu.textContent = 'Demo Annotator';
-      }
-      // The admin dashboard is a separate page and is not part of the demo.
-      document.querySelectorAll('a[href="/admin/dashboard"]').forEach(function (a) { a.remove(); });
-    });
-  })();
-  </script>
-
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/styles.css?v=73" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/offline.css?v=1" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/gamification.css?v=12" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/signals.css?v=2" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/panel_ui.css?v=15" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/objects.css?v=2" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/work_queue.css?v=9" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/frame_context.css?v=12" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/tutorial.css?v=1" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/signals_review.css?v=6" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/scar_pin.css?v=5" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/pose_review.css?v=4" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/scar_pin_paint.css?v=2" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/problem_report.css?v=2" />
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/task_queue.css?v=4" />
+<style>
+.demo-bar{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:4px 14px;background:#0d3b5c;color:#eaf6ff;font:600 13px/1.3 Inter,system-ui,sans-serif;position:relative;z-index:5}
+.demo-bar a,.demo-bar button{color:inherit;background:none;border:0;font:inherit;text-decoration:none;cursor:pointer;min-height:34px;padding:0 10px;display:inline-flex;align-items:center;border-radius:6px}
+.demo-bar a:hover,.demo-bar button:hover{background:#ffffff1f}.demo-tabs{display:inline-flex;gap:2px}
+.demo-tabs a[aria-current]{background:#eaf6ff;color:#0d3b5c}.demo-say{margin:0 auto;font-weight:500}
+.demo-bar :focus-visible{outline:2px solid #ffd27a}
+#demo-credits{border:0;border-radius:10px;max-width:640px;width:calc(100vw - 32px);max-height:80vh;background:#10212f;color:#eaf6ff;font:15px/1.5 Inter,system-ui,sans-serif;padding:20px 24px}
+#demo-credits::backdrop{background:#000a}#demo-credits h2{margin:0 0 8px;font-size:20px}#demo-credits ul{padding:0;margin:12px 0;list-style:none}#demo-credits li{padding:5px 0}
+#demo-credits a{color:#8fd3ff}#demo-credits button{min-height:40px;padding:0 18px;border:0;border-radius:6px;background:#eaf6ff;color:#10212f;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+body:has(.demo-bar){display:flex;flex-direction:column}
+@media(max-width:700px){.demo-say{order:9;width:100%;margin:0;padding:0 10px 4px;font-size:12px}}
+</style>
 </head>
 <body>
-  <div class="demo-banner"><a class="demo-back" href="../index.html#tech">&larr; Portfolio</a><span><strong>Interactive demo</strong> &middot; sample clip and synthetic records, no sign-in and no backend. Segmentation is stubbed &mdash; SAM2 does not run in the browser.</span></div>
-
-
-<!-- ═══════════════════════════ HEADER ════════════════════════════ -->
 <header class="header">
   <div class="header-left">
     <button class="header-drawer-btn" id="btn-toggle-left" title="Videos panel" aria-label="Open videos panel">☰</button>
-    <!-- Sits on the LEFT because it acts on the left rail: a control that hides a
-         panel should live next to the panel it hides, not across the header from it. -->
     <button class="btn btn-sm btn-ghost" id="btn-hide-left" title="Hide the videos panel">◂ Panel</button>
     <span class="logo">Shark Scar Annotator</span>
-    <a href="/admin/dashboard" class="btn btn-sm btn-ghost" id="btn-admin" style="font-size:11px;">Admin</a>
+    <a href="#" class="btn btn-sm btn-ghost header-admin-btn" id="btn-admin"
+       title="Admin dashboard: people, work, health, tools" hidden>Admin</a>
   </div>
   <div class="header-center">
     <span id="header-video-name" class="header-video-name">No video loaded</span>
   </div>
   <div class="header-right">
     <span id="header-user" class="header-user">Not signed in</span>
-    <!-- Hidden until _setSignedIn() proves there is a session to end. A sign-out
-         control that is visible while signed out is a dead button; one that is
-         missing while signed IN is what this app shipped with, and on a shared
-         lab machine that means the next person inherits the previous person's
-         identity. -->
-    <button class="btn btn-sm btn-ghost" id="btn-logout" title="Sign out"
+    <button class="btn btn-sm btn-ghost" id="btn-logout" style="display:none" title="Sign out"
             hidden>Sign out</button>
-    <button class="btn btn-sm btn-ghost" id="btn-save-ann" title="Ctrl+S">Save</button>
+    <a href="#" class="btn btn-sm btn-primary" id="btn-learn"
+       title="Learn to build and train models: your assigned modules and the stories" hidden>Learn</a>
+    <button class="btn btn-sm btn-ghost" id="btn-save-ann" title="Ctrl+S" style="display:none">Save</button>
     <div class="dropdown">
       <button class="btn btn-sm btn-ghost" id="btn-export-menu">Export ▾</button>
       <div class="dropdown-menu" id="export-menu">
-        <a class="dropdown-item" id="btn-export-coco">COCO JSON</a>
-        <a class="dropdown-item" id="btn-export-forms">Google Forms CSV</a>
+        <a style="display:none" class="dropdown-item" id="btn-export-coco">COCO JSON</a>
+        <a style="display:none" class="dropdown-item" id="btn-export-forms">Google Forms CSV</a>
         <a class="dropdown-item" id="btn-export-json">Full JSON</a>
+        <a class="dropdown-item" id="btn-export-scar-analysis" style="display:none"
+           title="Every scar ever recorded, the old Google Form and this app, cleaned into one sheet for analysis">All scars (analysis CSV)</a>
       </div>
     </div>
     <button class="btn btn-sm btn-ghost" id="btn-shortcuts-help" title="Keyboard shortcuts">?</button>
     <button class="header-drawer-btn" id="btn-toggle-right" title="Form panel" aria-label="Open form panel">⚙</button>
   </div>
 </header>
-
-<!-- Mobile drawer backdrop — covers main area when a drawer is open -->
 <div id="drawer-backdrop" class="drawer-backdrop"></div>
-
-<!-- ═══════════════════ PROGRESS BARS ══════════════════════════ -->
 <div class="progress-strip" id="progress-strip" style="display:none;">
   <span id="progress-text-scars" class="progress-label">0 / 150 scars</span>
   <div class="progress-track">
@@ -272,18 +77,14 @@
     <div class="progress-fill progress-fill-pose" id="progress-fill-poses" style="width:0%"></div>
   </div>
 </div>
-
-<!-- ═══════════════════════════ MAIN LAYOUT ═══════════════════════ -->
 <div class="workspace">
-
-  <!-- ─────────────────── LEFT PANEL ─────────────────────────── -->
   <aside class="panel-left">
     <div class="panel-tabs">
       <button class="tab-btn active" data-tab="videos">Assignments</button>
       <button class="tab-btn" data-tab="completed">Completed</button>
+      <button class="tab-btn tq-tab-btn" data-tab="queue" id="tab-btn-queue" hidden
+              title="My queue: my sets in priority order" aria-label="My queue"><span class="tq-icon" style="--tq-icon:url('/demos/sharkscar/static/img/actions/queue.svg')" aria-hidden="true"></span></button>
     </div>
-
-    <!-- Videos tab -->
     <div class="tab-content active" id="tab-videos">
       <div class="search-bar" style="display:flex;gap:4px;">
         <input type="text" id="video-search" placeholder="Search…" style="flex:1;" />
@@ -297,8 +98,9 @@
         <p class="muted">Loading videos…</p>
       </div>
     </div>
-
-    <!-- Completed tab -->
+    <div class="tab-content" id="tab-queue">
+      <div id="queue-list" class="queue-list"></div>
+    </div>
     <div class="tab-content" id="tab-completed">
       <div class="search-bar" style="display:flex;gap:4px;">
         <input type="text" id="completed-search" placeholder="Search completed…" style="flex:1;" />
@@ -314,106 +116,77 @@
         <p class="muted">No completed annotations</p>
       </div>
     </div>
-
-    <!-- TOOLS and SHORTCUTS were here. Both are gone from the left rail: the rail is
-         the work list, and neither was about the work.
-
-         The tool buttons live on in the canvas bar (#canvas-tools) beside the
-         controls they act on, and are still bound by the same ids, so every handler
-         in app.js and roi.js is unchanged. SHORTCUTS was pure duplication of the
-         "?" shortcuts modal, which is the one place people already look. -->
+    <div class="left-foot" id="left-foot">
+      <div class="left-foot-status" id="left-foot-status"></div>
+      <div class="left-foot-row" id="left-foot-row">
+        <button class="left-foot-btn" id="btn-report-problem" type="button"
+                title="Report a problem" aria-label="Report a problem" hidden></button>
+      </div>
+    </div>
   </aside>
-
-  <!-- ─────────────────── CENTER ────────────────────────────── -->
   <main class="panel-center">
-
-    <!-- Video player -->
     <div class="video-section">
       <video id="video-element" controls preload="metadata">
         <source src="" type="video/mp4" />
       </video>
       <img id="image-element" src="" style="width:100%;height:auto;display:none;object-fit:contain;" />
-
       <div class="video-controls">
         <button class="ctrl-btn" id="ctrl-play"  title="Space">▶</button>
         <button class="ctrl-btn" id="ctrl-prev10" title="⇧+←">⏮ 10</button>
         <button class="ctrl-btn" id="ctrl-prev1"  title="←">◀</button>
         <button class="ctrl-btn" id="ctrl-next1"  title="→">▶</button>
         <button class="ctrl-btn" id="ctrl-next10" title="⇧+→">10 ⏭</button>
-
         <div class="seek-bar-wrap">
           <input type="range" id="seek-bar" class="seek-bar" min="0" max="10000" value="0" step="1" />
         </div>
-
         <span id="time-display" class="time-display">0:00 / 0:00</span>
-
         <select id="speed-select" class="speed-select">
           <option value="0.25">0.25x</option>
           <option value="0.5">0.5x</option>
           <option value="1" selected>1x</option>
           <option value="2">2x</option>
         </select>
-
         <span id="frame-display" class="frame-display">Frame: -</span>
       </div>
     </div>
-
-    <!-- What this annotation IS. Sits on the image, not in the right rail, because
-         the question "what am I being asked to do here" is about the thing you are
-         looking at. Filled by panel_ui.js, which already resolves the task. -->
     <div id="mission-banner" class="mission-banner" style="display:none">
       <span class="mission-banner-task" id="mission-banner-task"></span>
       <span class="mission-banner-what" id="mission-banner-what"></span>
     </div>
-
-    <!-- Annotation canvas -->
     <div class="canvas-wrap" id="canvas-wrap">
       <canvas id="annotation-canvas"></canvas>
-      <!-- Bbox label input (shown on bbox draw completion) -->
       <div id="bbox-label-popup" class="bbox-label-popup hidden">
         <input type="text" id="bbox-label-input" placeholder="Label (Enter to save)" />
       </div>
     </div>
-
-    <!-- Drawing tools. Moved off the left rail and onto the canvas, next to the
-         thing they act on. Same ids, so every handler in app.js and roi.js binds
-         exactly as before; only the parent changed.
-
-         Scar keeps its inline display:none: it is superseded by "+ ADD SCAR" in
-         the form. Keypoint and Body are revealed by app.js only on the pose task,
-         so on scar work the one box you draw by hand is an ROI and B reaches it.
-         ROI is revealed by roi.js when the server reports roi.enabled; app.js
-         rewrites its label to whichever key is live here. -->
+    <div class="enhance-bar">
     <div class="canvas-tools" id="canvas-tools">
       <button class="tool-btn" id="tool-scar" title="[S] Click to add scar" style="display:none">Scar [S]</button>
-      <button class="tool-btn" id="tool-keypoint" title="[K] Place keypoints" style="display:none">Keypoint [K]</button>
-      <button class="tool-btn" id="tool-bbox" title="[B] Draw the body bounding box" style="display:none">⬛ Body [B]</button>
-      <button class="tool-btn" id="tool-roi" title="[G] Mark region of interest (no scar form)" style="display:none">▢ ROI [G]</button>
-      <button class="tool-btn" id="tool-undo" title="[Z] Undo">↩ Undo [Z]</button>
-      <button class="tool-btn danger" id="tool-reset" title="[R] Reset frame">Reset [R]</button>
+      <button class="tool-btn icon-btn" id="tool-keypoint" data-tip="Keypoints" data-key="K" aria-label="Keypoints" style="display:none"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2.3" fill="currentColor"/><circle cx="12" cy="8" r="2.3" fill="currentColor"/><circle cx="19" cy="14" r="2.3" fill="currentColor"/><path d="M5 15 12 8 19 14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      <button class="tool-btn icon-btn" id="tool-bbox" data-tip="Body box" data-key="B" aria-label="Body box" style="display:none"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="17" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 12c2.5-2.5 6.5-2.5 10 0-3.5 2.5-7.5 2.5-10 0z" fill="currentColor" opacity=".55"/></svg></button>
+      <button class="tool-btn icon-btn" id="tool-roi" data-tip="Region of interest" data-key="G" aria-label="Region of interest" style="display:none"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"/></svg></button>
     </div>
-
-    <!-- Image enhancement -->
-    <div class="enhance-bar">
-      <label>Brightness
-        <input type="range" id="brightness-slider" min="-100" max="100" value="0" step="1" />
+      <span class="bar-sep" aria-hidden="true"></span>
+      <label class="enh" data-tip="Brightness (view only)">
+        <input type="range" id="brightness-slider" class="enh-range enh-bright" min="-100" max="100" value="0" step="1" aria-label="Brightness" />
         <span id="brightness-val">0</span>
       </label>
-      <label>Contrast
-        <input type="range" id="contrast-slider" min="50" max="300" value="100" step="5" />
+      <label class="enh" data-tip="Contrast (view only)">
+        <input type="range" id="contrast-slider" class="enh-range enh-contrast" min="50" max="300" value="100" step="5" aria-label="Contrast" />
         <span id="contrast-val">1.0x</span>
       </label>
-      <button class="btn btn-sm btn-ghost" id="btn-reset-enhance">Reset Image</button>
+      <button class="enh-reset" id="btn-fit-shark" type="button" data-tip="Zoom to the shark the pose model found" data-key="F" hidden>Zoom to shark</button>
+      <button class="enh-reset" id="btn-reset-enhance" type="button" data-tip="Brightness, contrast, rotation and zoom back to normal">Reset view</button>
       <span id="enhance-status" class="muted"></span>
+      <span class="bar-gap" aria-hidden="true"></span>
+      <button class="tool-btn icon-btn" id="btn-hide-marks" data-tip="Hide marks (view only)" data-key="H" aria-label="Hide marks" aria-pressed="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path class="ti-slash" d="M4 20 20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="tool-btn icon-btn" id="btn-rotate" data-tip="Rotate the picture 90&deg;" aria-label="Rotate the picture"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3.5h3.5a5 5 0 0 1 5 5V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 9.8l2.5 2.5 2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="tool-btn icon-btn" id="tool-undo" data-tip="Undo" data-key="Z" aria-label="Undo"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <button class="tool-btn icon-btn danger" id="tool-reset" data-tip="Reset frame" data-key="R" aria-label="Reset frame"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-
-    <!-- ═══════ SIGNAL DOCK (Stream F) ═══════
-         Hidden entirely unless /api/signals/health reports the feature on, and
-         collapsed to a 28px strip until a labeler opens it (\ toggles). Shares the
-         video's time axis; all times are seconds on the deployment clock. -->
     <section id="signal-dock" aria-label="Signal timeline">
       <div class="signal-dock-grip" title="Drag to resize"></div>
-
       <div class="signal-dock-head">
         <button class="signal-dock-toggle" id="signal-dock-toggle" title="Toggle signal dock [\]">▲ Signals</button>
         <select id="signal-deployment" title="Deployment"></select>
@@ -425,44 +198,36 @@
         <span class="spacer"></span>
         <span class="signal-dock-hint" id="signal-hint"></span>
       </div>
-
       <div class="signal-dock-body">
         <canvas id="signal-canvas"></canvas>
         <div class="signal-empty" id="signal-empty"></div>
       </div>
     </section>
   </main>
-
-  <!-- ─────────────────── RIGHT PANEL ──────────────────────── -->
   <aside class="panel-right">
-
-    <!-- Encounter info (always visible) -->
     <div class="section-label">ENCOUNTER</div>
     <input type="text" class="input" id="enc-code" placeholder="Encounter Code (LOCYYMMDDnn)" />
-
-    <!-- Tab bar -->
+    <div class="radio-group small" id="sides-seen-group" data-group="sides-seen">
+      <label id="sides-seen-label">Sides seen:</label>
+      <button class="radio-btn sm" data-group="sides-seen" data-val="Left">Left</button>
+      <button class="radio-btn sm" data-group="sides-seen" data-val="Right">Right</button>
+      <button class="radio-btn sm" data-group="sides-seen" data-val="Both">Both</button>
+    </div>
+    <div class="side-hint hidden" id="sides-seen-hint">
+      <span id="sides-seen-hint-text"></span>
+      <button class="btn btn-sm hidden" id="sides-seen-accept" type="button">Accept</button>
+    </div>
     <div class="panel-tabs">
       <button class="tab-btn" data-tab="pose">Pose</button>
       <button class="tab-btn active" data-tab="scars">Scars</button>
-      <!-- Stream F. Hidden until /api/signals/health says the feature is on, so the
-           tab bar is unchanged when it is off. -->
       <button class="tab-btn" data-tab="signals" id="signal-tab-btn" style="display:none;">Signals</button>
-      <!-- Stream H. Hidden until /api/pose3d/health says the feature is on. -->
       <button class="tab-btn" data-tab="pose3d" id="pose3d-tab-btn" style="display:none;" title="Silhouette, scale and body chords for 3D reconstruction">3D</button>
     </div>
-
-    <!-- ═══════ SIGNALS TAB (Stream F) ═══════ -->
     <div class="tab-content" id="tab-signals">
-      <!-- The tutorial spotlights these headings rather than the lists below them: an
-           empty list has zero height, and "your labels appear here" is precisely what a
-           labeler with no labels yet needs to be told. -->
       <div class="section-label" id="signal-terms-head">LABEL TYPE <span class="info-icon" data-tutorial-step="sig-term" title="Show help for this section">i</span></div>
       <select class="input" id="signal-vocab" title="Vocabulary"></select>
       <div class="signal-term-list" id="signal-terms"></div>
-
       <div class="section-label" style="margin-top:8px;">CONFIDENCE</div>
-      <!-- Rendered as stars by panel_ui.js, matching the scar form. The select is kept
-           (hidden) as the value holder so existing readers keep working. -->
       <select class="input" id="signal-confidence">
         <option value="1">1 — guess</option>
         <option value="2">2</option>
@@ -470,43 +235,30 @@
         <option value="4">4</option>
         <option value="5">5 — certain</option>
       </select>
-
       <div class="section-label" id="signal-labels-head" style="margin-top:8px;">
         MY LABELS <span class="badge" id="signal-label-count">0</span>
       </div>
       <div class="signal-label-list" id="signal-labels"></div>
-
-      <!-- ═══ F3 review surface ═══
-           Hidden until a consensus run exists AND the server allows this user to read it
-           (/consensus 403s when you are not assigned). signals_review.js fills it. -->
       <div class="section-label" id="signal-review-head" style="margin-top:8px;display:none;">
         REVIEW <span class="info-icon" data-tutorial-step="rev-intro" title="Show help for this section">i</span>
       </div>
       <div id="signal-review-panel" style="display:none;"></div>
-
       <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.5;">
         <strong>W</strong> box a sound · <strong>[</strong> <strong>]</strong> mark an interval ·
         <strong>\</strong> toggle dock · wheel zoom · shift+wheel pan.
         Times are stored on the deployment clock.
       </div>
     </div>
-
-    <!-- ═══════ 3D TAB (Stream H — lift & volumetrics) ═══════ -->
-    <!-- Declared here rather than built by JS so the tutorial can spotlight real
-         selectors: tests/test_tutorial.py asserts every `target:` resolves in this file,
-         and a runtime-built panel is invisible to that check. -->
     <div class="tab-content" id="tab-pose3d">
       <div class="section-label" id="pose3d-view-head">VIEW</div>
       <select class="input" id="pose3d-view" title="Which side of the animal faces the camera"></select>
       <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;">
         <input type="checkbox" id="pose3d-fins"> pectoral fins inside the outline
       </label>
-
       <div class="section-label" id="pose3d-part-head" style="margin-top:8px;">OUTLINING</div>
       <select class="input" id="pose3d-part" title="Which piece of the animal this outline is"></select>
       <div class="muted" id="pose3d-parthint" style="font-size:10px;margin-top:4px;"></div>
       <div class="muted" id="pose3d-chordhint" style="font-size:10px;margin-top:4px;"></div>
-
       <div class="section-label" id="pose3d-mask-head" style="margin-top:8px;">SILHOUETTE</div>
       <button class="btn" id="pose3d-sam" style="width:100%;">SAM2 click-to-segment</button>
       <div style="display:flex;gap:4px;margin-top:4px;">
@@ -521,7 +273,6 @@
         <button class="btn" id="pose3d-correct" style="flex:1;">Corrected</button>
         <button class="btn" id="pose3d-reject" style="flex:1;">Reject</button>
       </div>
-
       <div class="section-label" id="pose3d-measure-head" style="margin-top:8px;">MEASUREMENTS</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;">
         <button class="btn" id="pose3d-scale" style="flex:1;">Scale ref</button>
@@ -535,38 +286,39 @@
         Keys <strong>1-7</strong> pick the view, <strong>Enter</strong> saves and advances.
         Records the view only — no outline needed.
       </div>
-
       <div id="pose3d-list" style="font-size:11px;margin-top:6px;"></div>
       <div id="pose3d-status" style="font-size:11px;color:#8ab;margin-top:6px;min-height:14px;"></div>
-
       <div class="muted" id="pose3d-recorded" style="font-size:11px;margin-top:6px;"></div>
-
       <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.5;">
         A lateral view measures <strong>height</strong>; only a dorsal or head-on view
         shows <strong>width</strong>. Volume needs both, so the buttons a view cannot
         support are greyed out.
       </div>
     </div>
-
-    <!-- ═══════ POSE TAB ═══════ -->
     <div class="tab-content" id="tab-pose">
-
-      <!-- Body bbox status -->
-      <div class="section-label">BODY BBOX <span id="bbox-status" class="badge" style="background:var(--text-muted);">not drawn</span> <span class="info-icon" data-tutorial-step="p-body" title="Show help for this section">i</span></div>
-      <div class="kp-help">B = bbox · K = keypoints · Option/Alt+click = occluded · Right-click = cycle visibility</div>
-
-      <div class="divider"></div>
-
-      <!-- Keypoints -->
-      <div id="kp-section-header">
-        <div class="section-label">KEYPOINTS <span id="kp-progress" class="badge">0/16</span> <span class="info-icon" data-tutorial-step="p-states" title="Show help for this section">i</span></div>
-        <div class="kp-help">Click to place · <b>O</b> occluded · <b>X</b> outside frame · <b>Space</b> no shark</div>
+      <div id="kp-section-header" class="pose-tools" role="toolbar" aria-label="Pose tools">
+        <button type="button" class="pt-btn" data-pose-tool="bbox" aria-pressed="false"
+                title="[B] Drag a box round the whole animal, snout to tail tip">
+          <svg class="pt-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></svg>
+          <span class="pt-name">Box</span>
+          <span id="bbox-status" class="pt-badge">to do</span>
+        </button>
+        <button type="button" class="pt-btn" data-pose-tool="keypoint" aria-pressed="false"
+                title="[K] Click the points in order. O = hidden but known, X or Tab = outside the frame, right-click a point to change it">
+          <svg class="pt-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="14" r="2.2" fill="currentColor"/><circle cx="12" cy="9" r="2.2" fill="currentColor"/><circle cx="19" cy="13" r="2.2" fill="currentColor"/><path d="M5 14 L12 9 L19 13" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span class="pt-name">Points</span>
+          <span id="kp-progress" class="pt-badge">0/16</span>
+        </button>
+        <span class="info-icon" data-tutorial-step="p-states" title="Show help">i</span>
       </div>
+      <div id="pose-animals" class="pose-animals" style="display:none" aria-label="Animals in this frame"></div>
+      <div id="pose-flags" class="pose-flags" style="display:none"></div>
+      <div id="kp-species" class="kp-species"></div>
       <div class="kp-diagram" id="kp-diagram">
+        <div id="kp-ref-gen" style="display:none"></div>
+        <a id="kp-ref-link" href="#" target="_blank" rel="noopener" title="Open the full-size picture"><img id="kp-ref-img" class="kp-ref-img" alt="" style="display:none" /></a>
         <svg viewBox="0 0 500 155" xmlns="http://www.w3.org/2000/svg" id="kp-ref-svg">
-          <!-- Shark outline -->
           <path d="M 19,87 L 50,69 L 81,58 L 102,53 L 139,46 L 160,44 L 183,42 L 214,39 L 238,5 L 250,-1 L 255,10 L 258,21 L 265,37 L 274,49 L 309,58 L 337,65 L 353,63 L 360,71 L 411,81 L 430,65 L 448,52 L 473,36 L 492,25 L 484,47 L 478,56 L 470,68 L 462,83 L 458,93 L 457,116 L 463,146 L 445,131 L 429,111 L 411,95 L 385,92 L 382,101 L 372,95 L 345,103 L 336,120 L 313,114 L 273,122 L 232,129 L 246,154 L 233,153 L 210,145 L 191,132 L 175,131 L 139,128 L 110,124 L 81,119 Z" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linejoin="round" opacity="0.4"/>
-          <!-- Skeleton edges -->
           <g id="kp-ref-skeleton" opacity="0.15" stroke="var(--text-muted)" stroke-width="0.8">
             <line x1="19" y1="87" x2="58" y2="80"/>
             <line x1="58" y1="80" x2="151" y2="72"/>
@@ -584,7 +336,6 @@
             <line x1="414" y1="86" x2="492" y2="25"/>
             <line x1="414" y1="86" x2="463" y2="146"/>
           </g>
-          <!-- Keypoint dots -->
           <circle id="kpd-snout_tip" cx="19" cy="87" r="4" class="kp-dot pending"><title>Snout tip</title></circle>
           <circle id="kpd-eye_center" cx="58" cy="80" r="4" class="kp-dot pending"><title>Eye center</title></circle>
           <circle id="kpd-gill_slit_front" cx="151" cy="72" r="4" class="kp-dot pending"><title>Gill slit (front)</title></circle>
@@ -603,55 +354,38 @@
           <circle id="kpd-caudal_lower_tip" cx="463" cy="146" r="4" class="kp-dot pending"><title>Caudal lower tip</title></circle>
         </svg>
       </div>
-      <div id="kp-list" class="kp-list">
-        <p class="muted">Press K to start placing keypoints</p>
-      </div>
-      <div id="kp-summary" class="kp-help" style="margin-top:2px;"></div>
-      <button class="btn btn-sm btn-ghost btn-block" id="btn-skip-kp">Skip current (Tab)</button>
-      <button class="btn btn-sm btn-ghost btn-block" id="btn-mark-occluded">Mark remaining occluded</button>
-      <button class="btn btn-sm btn-ghost btn-block" id="btn-reset-kp">Reset keypoints</button>
-
-      <div class="divider"></div>
-
-      <!-- Shortcut reference (collapsible) -->
-      <details class="shortcut-ref">
-        <summary class="section-label" style="cursor:pointer;">SHORTCUTS</summary>
-        <div class="kp-help" style="line-height:1.6;">
-          <b>B</b> body bbox · <b>K</b> keypoints<br>
-          <b>O</b> occluded · <b>X</b> outside frame · <b>Tab</b> skip (= X)<br>
-          <b>Alt+click</b> occluded at position<br>
-          <b>Shift+drag</b> move skeleton · <b>Z</b> undo · <b>R</b> reset<br>
-          <b>Space</b> play-pause · no shark (images) · <b>Ctrl+S</b> save
+      <details id="kp-list-wrap" class="kp-list-wrap">
+        <summary>All points</summary>
+        <div id="kp-list" class="kp-list">
+          <p class="muted">Press K to start placing keypoints</p>
         </div>
       </details>
+      <div id="kp-summary" class="kp-help" style="margin-top:2px;"></div>
+      <div class="kp-actions">
+        <button class="btn btn-sm btn-ghost" id="btn-skip-kp" title="This point is cut off by the edge of the picture (X or Tab). The shark is still there: for no shark at all press Space">Not in frame</button>
+        <button class="btn btn-sm btn-ghost" id="btn-mark-occluded" title="Mark every point still to do as hidden">Hide rest</button>
+        <button class="btn btn-sm btn-ghost" id="btn-reset-kp" title="Clear every point on this animal">Reset</button>
+      </div>
+      <label class="pose-notes-label" for="pose-notes">Notes</label>
+      <textarea id="pose-notes" class="pose-notes" rows="2" maxlength="2000"
+                placeholder="Anything odd about this frame"></textarea>
     </div>
-
-    <!-- ═══════ SCARS TAB ═══════ -->
     <div class="tab-content active" id="tab-scars">
-
       <div class="radio-group">
-        <label id="scars-visible-label">Scars visible:</label>
+        <label id="scars-visible-label" data-copepod-text="Copepods visible:">Scars visible:</label>
         <button class="radio-btn" data-group="scars-visible" data-val="YES">Yes</button>
         <button class="radio-btn" data-group="scars-visible" data-val="NO">No</button>
       </div>
-
-      <!-- No copepods question. It is DERIVED from the annotation instead — box a
-           copepod cluster as a scar of type COPEPODS and both old questions answer
-           themselves, with a location and an extent they never had as a Y/N:
-           on_body = such a scar exists; on_wound = its box sits on another scar's box.
-           See annotation/scar_matching.derive_copepods. -->
-
       <div id="no-scars-msg" class="no-scars-banner hidden">
-        <p><strong>No scars visible</strong> — annotation will be saved as "no scars."</p>
-        <button class="btn btn-primary btn-block btn-lg" id="btn-save-no-scars">SAVE &amp; NEXT</button>
+        <p class="scar-only"><strong>No scars visible</strong> — annotation will be saved as "no scars."</p>
+        <p class="copepod-only"><strong>No copepods on this shark</strong> — the photo will be saved as "none."</p>
+        <button class="btn btn-primary btn-block btn-lg" id="btn-save-no-scars">SAVE</button>
       </div>
-
       <div id="scar-form-section">
       <div class="divider"></div>
-
-      <div class="section-label">SCAR FORM <span class="info-icon" data-tutorial-step="sf-intro" title="Show help for this section">i</span></div>
-
-      <label class="field-label">Scar type</label>
+      <div class="section-label"><span data-copepod-text="COPEPOD BOX">SCAR FORM</span> <span class="info-icon" data-tutorial-step="sf-intro" title="Show help for this section">i</span></div>
+      <div class="sf-step" data-step="type">
+      <label class="field-label" id="scar-type-label">Scar type</label>
       <select class="input" id="scar-type">
         <option value="">— select —</option>
         <option value="GRAB">GRAB — multiple shallow bites</option>
@@ -667,7 +401,13 @@
         <option value="COPEPODS">COPEPODS — parasites attached to skin</option>
         <option value="OTHER">OTHER — see notes</option>
       </select>
-
+      </div>
+      <div id="copepod-count-block" class="hidden">
+        <label class="field-label" for="copepod-count">Copepods in this box</label>
+        <input type="number" class="input" id="copepod-count" min="1" max="500" step="1" value="1"
+               title="Or type the number on the keyboard right after drawing the box. 1 for a single copepod. For a clump you cannot box one by one, how many you can count in it." />
+      </div>
+      <div class="conf-block">
       <label class="field-label">Confidence
         <span class="info-icon" id="confidence-info" role="button" tabindex="0"
               title="What each star means">i</span></label>
@@ -679,14 +419,16 @@
         <span class="star" data-val="5">★</span>
       </div>
       <input type="hidden" id="confidence-value" value="3" />
-
-      <label class="field-label">Side</label>
+      </div>
+      <div class="sf-step" data-step="where">
+      <label class="field-label" id="scar-side-label">Side</label>
       <div class="radio-group" id="scar-side-group">
         <button class="radio-btn" data-group="scar-side" data-val="Right">Right</button>
-        <button class="radio-btn active" data-group="scar-side" data-val="Left">Left</button>
+        <button class="radio-btn" data-group="scar-side" data-val="Left">Left</button>
       </div>
-
-      <label class="field-label">Body Zone (click to select)</label>
+      <label class="field-label" data-copepod-text="Where on the body (click the shark)">Body Zone (click to select)</label>
+      <div id="zone-picker">
+      <div id="scar-pin-mount" class="hidden"></div>
       <div class="zone-diagram" id="zone-diagram">
         <svg viewBox="0 0 500 155" xmlns="http://www.w3.org/2000/svg" id="zone-svg">
           <circle cx="55" cy="80" r="2.5" fill="var(--text-muted)" opacity="0.5" pointer-events="none"/>
@@ -703,21 +445,20 @@
           <g id="zone-7" class="zone-seg" data-zone="7"><polygon points="274,50 309,58 337,65 360,71 359,81 360,85 320,74 273,59"/><text x="317" y="68">7</text></g>
           <g id="zone-8" class="zone-seg" data-zone="8"><polygon points="273,60 359,85 358,107 274,121"/><text x="316" y="93">8</text></g>
           <g id="zone-9" class="zone-seg" data-zone="9"><polygon points="360,71 411,81 411,95 358,107"/><text x="385" y="89">9</text></g>
+          <g id="zone-B" class="zone-seg" data-zone="B"><polygon points="81,119 110,124 139,128 175,131 232,129 273,122 358,107 358,116 273,131 232,138 175,140 139,137 110,133 81,128"/><text x="300" y="130">B</text></g>
+          <g id="zone-V" class="zone-seg" data-zone="V"><polygon points="298,118 322,113 340,134 318,138"/><text x="322" y="129">V</text></g>
           <g id="zone-D" class="zone-seg" data-zone="D"><polygon points="215,37 238,5 250,-1 255,1 258,21 265,37 274,49 250,43 214,38"/><text x="247" y="26">D</text></g>
           <g id="zone-P" class="zone-seg" data-zone="P"><polygon points="179,106 228,118 231,130 246,154 233,153 210,145 191,132 176,131"/><text x="212" y="134">P</text></g>
           <g id="zone-T" class="zone-seg" data-zone="T"><polygon points="411,81 430,65 448,52 473,36 492,25 484,47 478,56 470,68 462,83 458,93 457,116 463,146 445,131 429,111 421,97 411,95"/><text x="460" y="85">T</text></g>
         </svg>
       </div>
+      </div>
       <div id="selected-zone-label" class="selected-zone-label">Zone: — not selected —</div>
       <input type="hidden" id="zone-value" value="" />
-
-      <div id="scar-color-block">
+      </div>
+      <div id="scar-color-block" class="sf-step" data-step="colour">
       <label class="field-label">Color</label>
       <div class="color-group" id="color-group">
-        <!-- Swatch hexes are ScarVocab.COLOR_HEX; tests/test_scar_vocab.py pins them.
-             They had drifted, and GREY #888 vs OTHER #777 was the expensive one:
-             two adjacent swatches 17/255 apart, i.e. the same grey to a labeler
-             choosing between them. -->
         <button class="color-btn" data-color="PINK"  style="background:#ff9bb0;color:#222;">PINK</button>
         <button class="color-btn" data-color="WHITE" style="background:#f0f0f0;color:#222;">WHITE</button>
         <button class="color-btn" data-color="BLACK" style="background:#222;">BLACK</button>
@@ -727,53 +468,37 @@
       <input type="hidden" id="color-value" value="" />
       <input type="text" class="input hidden" id="color-other-input" placeholder="Describe color…" />
       </div>
-
+      <div class="sf-step" data-step="extra">
       <label class="field-label">Notes</label>
       <textarea class="input" id="scar-notes" placeholder="Anything worth noting…" rows="2"></textarea>
-
-      <!-- Scratch rakes and copepod clusters are many units in one zone. Measured:
-           12 boxes of one type in one zone give ONE scar in consensus but TWELVE
-           training examples in the COCO export, so the boxes are worth drawing and
-           only the typing is waste. Off by default — a form that silently reuses its
-           last answer is how a BITE gets filed as a SCRATCH. -->
       <button type="button" class="radio-btn" id="scar-repeat"
               title="Keep this description for the next box — for a rake or a cluster. Changing the type or zone turns it off.">
         ⟳ Repeat for next box
       </button>
-
-      <!-- The two "copepods?" questions used to live here. They asked a whole-animal
-           question on a single frame, and the corpus shows what that produces: the
-           same annotator answering YES on frame 196 and NO on frames 176 and 179 of
-           one clip. A parasite does not attach and detach between frames. The answer
-           now comes from the people who watched the whole encounter — 8,374 Forms
-           submissions across 1,706 encounters — and is shown, not asked, beside the
-           encounter code. See database.encounter_copepods. -->
-      <div class="optional-label">OPTIONAL</div>
-      <div class="radio-group small">
+      <div class="optional-label scar-only">OPTIONAL</div>
+      <div class="radio-group small scar-only" id="multiple-scars-group">
         <label>Multiple scars (same zone):</label>
         <button class="radio-btn sm" data-group="multiple-scars" data-val="YES">Y</button>
         <button class="radio-btn sm" data-group="multiple-scars" data-val="NO">N</button>
       </div>
-
-      <!-- No "+ ADD SCAR" button. Completing the form arms the box itself: pressing
-           a control to confirm the description you just typed is a step that exists
-           because the code wanted a trigger, not because the labeler wanted one.
-           See app.js _bindScarActions. Kept as a hint line, which doubles as the
-           place scar_hints.js parks a held box. -->
-      <div class="scar-arm-hint mt-8" id="scar-arm-hint">Fill the fields above and the box tool arms itself</div>
-
-      <div class="divider"></div>
-
-      <div class="section-label">SCARS <span id="scars-count" class="badge">0</span></div>
-      <div id="scars-list" class="scars-list">
-        <p class="muted">No scars added</p>
       </div>
-      </div><!-- /scar-form-section -->
+      <div class="scar-arm-hint mt-8" id="scar-arm-hint">Fill the fields above and the box tool arms itself</div>
+      <div id="scar-edit-bar" class="scar-edit-bar hidden">
+        <span id="scar-edit-what"></span>
+        <button type="button" class="btn btn-sm btn-ghost" id="scar-edit-cancel">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" id="scar-edit-save">Save change</button>
+      </div>
+      <div class="divider"></div>
+      <div class="section-label" style="display:flex;align-items:center;gap:6px;">
+        <span style="flex:1;"><span data-copepod-text="COPEPOD BOXES">SCARS</span> <span id="scars-count" class="badge">0</span></span>
+        <button id="btn-scar-box" class="btn-add" type="button"
+                title="Draw a box around the scar described above" data-copepod-text="+ Copepod box">+ Scar box</button>
+      </div>
+      <div id="scars-list" class="scars-list">
+        <p class="muted">No bounding box scars</p>
+      </div>
+      </div>
     </div>
-
-    <!-- Stream D — ROI marks panel (hidden unless /api/roi/health reports roi.enabled). -->
-    <!-- Scar objects: the sighting card + the scar board. Hidden unless
-         /api/objects/health reports the feature enabled (objects.enabled). -->
     <div id="objects-panel" style="display:none;">
       <div class="divider"></div>
       <div class="section-label">◈ THIS SIGHTING</div>
@@ -783,9 +508,6 @@
           <option value="">—</option>
           <option value="YES">Yes</option>
           <option value="NO">No</option>
-          <!-- UNSURE is a real answer, not a missing one. Without it "I looked
-               and could not tell" is indistinguishable from never being asked,
-               which is why the live corpus has 321 blanks and ZERO explicit No. -->
           <option value="UNSURE">Couldn't tell</option>
         </select>
       </div>
@@ -793,29 +515,22 @@
       <button id="btn-close-pass" class="btn btn-sm" style="margin-top:8px;width:100%;">
         Finish this sighting
       </button>
-
       <div class="divider"></div>
       <div class="section-label" style="display:flex;align-items:center;gap:6px;">
         <span style="flex:1;">◈ SCARS ON THIS ANIMAL</span>
-        <!-- No "+ new scar" here either. Two buttons that both mean "add a scar" is
-             one more than there is a decision for; the draw-once-and-follow path
-             keeps its own control in FOLLOW A SCAR below. -->
       </div>
       <div id="obj-board" style="margin-top:8px;font-size:11px;"></div>
     </div>
-
     <div id="roi-panel" style="display:none;">
       <div class="divider"></div>
       <div class="section-label" style="display:flex;align-items:center;gap:6px;">
         <span style="flex:1;">▢ ROI MARKS</span>
-        <button id="btn-roi-mark" class="btn btn-sm" style="font-size:11px;padding:3px 8px;background:#f5c842;color:#222;border:none;border-radius:3px;cursor:pointer;" title="[G] Draw a region-of-interest box on this frame (no scar form)">▢ mark</button>
+        <button id="btn-roi-mark" class="btn-add" type="button" title="[G] Draw a region-of-interest box on this frame (no scar form)">+ Region</button>
       </div>
       <div id="roi-list" style="margin-top:8px;font-size:11px;">
         <p class="muted" style="font-size:11px;">No video loaded</p>
       </div>
     </div>
-
-    <!-- Follow a scar: draw one box, the app follows it across the clip (hidden unless /api/tracks/health reports ready) -->
     <div id="tracks-panel" style="display:none;">
       <div class="divider"></div>
       <div class="section-label" style="display:flex;align-items:center;gap:6px;">
@@ -836,17 +551,12 @@
         </label>
       </div>
     </div>
-
-    <!-- Phase 2 UX #3 — in-sidebar track editor (replaces the cramped popup).
-         Scrub/trim happen on the big zoomable main canvas. Hidden until a track is opened. -->
     <div id="track-edit-panel" style="display:none;margin-top:10px;border-top:1px solid #333;padding-top:10px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
         <strong id="track-edit-title" style="font-size:13px;color:#9bf;flex:1;min-width:0;">Track</strong>
         <button id="track-edit-close" title="Close editor (Esc)" style="background:#3a2030;color:#f2b8c6;border:1px solid #7a3a4a;border-radius:4px;font-size:15px;line-height:1;padding:3px 10px;cursor:pointer;font-weight:700;">✕</button>
       </div>
       <div id="track-edit-suggest" style="font-size:11px;color:#888;margin-bottom:8px;min-height:13px;"></div>
-
-      <!-- Scrub the REAL clip on the big canvas; mark the valid (on-target) range. -->
       <div style="background:#1a1a22;border-radius:4px;padding:8px;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
           <button id="track-edit-prev" class="btn btn-sm btn-ghost" style="padding:2px 8px;" title="Previous detection frame">◀</button>
@@ -865,13 +575,8 @@
         </div>
         <div style="font-size:10px;color:#667;margin-top:5px;">Scrub on the big canvas → mark the frames where the box stays on-target.</div>
       </div>
-
-      <!-- Stream B (#9) — model scar-TYPE suggestion (hint only; inert when mlops.recommendations OFF). -->
       <div id="track-edit-type-suggest" style="display:none;font-size:11px;margin:0 0 8px;min-height:13px;"></div>
-
-      <!-- Reusable scar fields (type / confidence / zone / side / color) -->
       <div id="track-edit-fields"></div>
-
       <div style="display:flex;gap:6px;margin-top:12px;">
         <button id="track-edit-verify" class="btn btn-sm" style="flex:1;background:#2a8a55;color:#fff;border:none;border-radius:4px;padding:7px;cursor:pointer;font-weight:600;">✓ Verify</button>
         <button id="track-edit-reject" class="btn btn-sm" style="background:#7a2222;color:#fff;border:none;border-radius:4px;padding:7px 12px;cursor:pointer;">Reject</button>
@@ -879,29 +584,15 @@
       </div>
       <div id="track-edit-msg" style="font-size:11px;color:#888;margin-top:6px;min-height:14px;"></div>
     </div>
-
-    <!-- Save controls (always visible) -->
     <div class="divider"></div>
-    <button class="btn btn-primary btn-block btn-lg" id="btn-save-and-next">SAVE &amp; NEXT</button>
+    <button class="btn btn-primary btn-block btn-lg" id="btn-save-and-next" title="Save this frame's work">SAVE</button>
     <button class="btn btn-success btn-block" id="btn-finish-video">FINISH VIDEO</button>
-    <!-- Admin-only, and revealed by gold_author.js only when the server confirms
-         BOTH admin and mlops.datasets.gold. Hidden by default so a labeler never
-         sees a control that would let them author their own answer key. -->
     <button class="btn btn-ghost btn-block" id="btn-save-gold" style="display:none;font-size:11px;"
             title="Keep this annotation as the answer key for this frame">SAVE AS ANSWER KEY</button>
     <div id="save-status" class="status-msg"></div>
-    <!-- Visible whenever the clock is running, and blank when it is not. The
-         labeler being able to see the number is the point: this app labels its
-         skill checks rather than slipping them into ordinary work, and timing
-         somebody covertly would be the same thing done worse. -->
     <div class="effort-line"><span id="effort-readout"></span></div>
   </aside>
-
 </div>
-
-<!-- ═══════════════════ SHORTCUTS MODAL ══════════════════════════ -->
-<!-- Stream F (F3) — per-labeler agreement and gold performance. A table this wide is
-     unreadable in a 248px rail, so it gets a modal. -->
 <div id="signal-scorecard-modal" class="modal hidden">
   <div class="modal-box">
     <h3>Labeler agreement</h3>
@@ -909,7 +600,6 @@
     <button class="btn btn-primary" id="signal-scorecard-close">Close</button>
   </div>
 </div>
-
 <div id="shortcuts-modal" class="modal hidden">
   <div class="modal-box">
     <h3>Keyboard Shortcuts</h3>
@@ -919,6 +609,7 @@
       <tr><td>⇧+← / →</td><td>Jump 10 frames</td></tr>
       <tr><td>B</td><td>Body box (Pose) &middot; ROI mark (Scars)</td></tr>
       <tr><td>K</td><td>Keypoint placement mode</td></tr>
+      <tr><td>F</td><td>Zoom to the shark (when the pose model found one)</td></tr>
       <tr><td>O</td><td>Mark keypoint occluded (no position)</td></tr>
       <tr><td>X / Tab</td><td>Mark keypoint outside frame</td></tr>
       <tr><td>Alt+click</td><td>Place keypoint as occluded (with position)</td></tr>
@@ -932,12 +623,6 @@
     <button class="btn btn-primary" id="close-shortcuts-modal">Close</button>
   </div>
 </div>
-
-<!-- The confidence rubric. Rows are rendered from ScarVocab.CONFIDENCE_RUBRIC by
-     scar_form.js rather than written here: the swatch drift (GREY #888 beside
-     OTHER #777, one grey with two labels) came from exactly this kind of second
-     hand-written copy, and a rubric that disagrees with itself is worse than a
-     colour that does — it is the scale the consensus engine averages. -->
 <div id="confidence-modal" class="modal hidden">
   <div class="modal-box confidence-modal-box">
     <h3>What each confidence star means</h3>
@@ -945,10 +630,7 @@
     <button class="btn btn-primary" id="close-confidence-modal">Close</button>
   </div>
 </div>
-
-<!-- Scripts -->
-<script src="sharkscar/js/utils.js"></script>
-<!-- Polish 7 — Triage Card mode (fullscreen, hidden until activated) -->
+<script src="/demos/sharkscar/static/js/utils.js?v=2"></script>
 <div id="triage-mode" class="triage-overlay" style="display:none;" data-mode="review">
   <header class="triage-topbar">
     <button id="triage-back" class="triage-icon-btn" title="Exit triage (Esc)">←</button>
@@ -960,16 +642,13 @@
     <button id="triage-seed-btn" class="triage-icon-btn" title="Seed a new scar (n)" style="font-size:22px;">＋</button>
     <button id="triage-close" class="triage-icon-btn" title="Exit triage (Esc)">✕</button>
   </header>
-
   <main class="triage-stage" id="triage-stage">
-    <!-- Card content rendered here by Tracks._renderTriageCard() or _renderSeedMode() -->
     <div class="triage-empty" id="triage-empty" style="display:none;">
       <p style="font-size:18px;color:#888;margin:0 0 8px;">Nothing to triage</p>
       <p style="font-size:13px;color:#666;margin:0 0 16px;">Tap the ＋ above to seed a new scar.</p>
       <button id="triage-empty-seed" class="triage-act triage-act-accept" style="max-width:240px;margin:0 auto;">＋ Seed a scar</button>
     </div>
   </main>
-
   <footer class="triage-actionbar" id="triage-actionbar-review">
     <button id="triage-act-reject" class="triage-act triage-act-reject" title="Reject (r / ←)">
       <span class="triage-act-icon">✗</span><span class="triage-act-label">Reject</span>
@@ -984,7 +663,6 @@
       <span class="triage-act-icon">✓</span><span class="triage-act-label">Accept</span>
     </button>
   </footer>
-
   <footer class="triage-actionbar" id="triage-actionbar-seed" style="display:none;">
     <button id="triage-seed-cancel" class="triage-act triage-act-reject" title="Back to review (Esc)">
       <span class="triage-act-icon">←</span><span class="triage-act-label">Back</span>
@@ -997,45 +675,36 @@
     </button>
   </footer>
 </div>
-
-<script src="sharkscar/js/video_player.js?v=15"></script>
-<script src="sharkscar/js/canvas.js?v=28"></script>
-<script src="sharkscar/js/keypoint_validator.js?v=15"></script>
-<script src="sharkscar/js/effort.js?v=1"></script>
-<script src="sharkscar/js/scar_vocab.js?v=2"></script>
-<script src="sharkscar/js/scar_form.js?v=21"></script>
-<script src="sharkscar/js/scar_form_helpers.js?v=4"></script>
-<script src="sharkscar/js/tutorial.js?v=31"></script>
-<!-- Both sides edit app.js, so the merged file matches neither published version.
-     Always take the HIGHER bump across a merge: a cache-bust that goes backwards
-     serves a stale file to everyone who already loaded the higher one. And when a
-     merge CHANGES the file, go past both sides rather than to the higher of two
-     numbers that no longer describe what is being served. -->
-<script src="sharkscar/js/app.js?v=42"></script>
-<script src="sharkscar/js/mlops_recs.js?v=1"></script>
-<script src="sharkscar/js/tracks.js?v=39"></script>
-<script src="sharkscar/js/objects.js?v=6"></script>
-<script src="sharkscar/js/gamification.js?v=16"></script>
-<script src="sharkscar/js/roi.js?v=2"></script>
-<!-- Stream D (plan 10): fed work queue + scar-form hint pre-fill. Both are inert
-     unless the server enables them (mlops.datasets / pose.frame_hints), so the
-     free-choice list and the full scar form remain the default. Loaded after
-     app.js — AppState.init() calls into them. -->
-<script src="sharkscar/js/frame_context.js?v=9"></script>
-<script src="sharkscar/js/gold_result.js?v=1"></script>
-<script src="sharkscar/js/gold_author.js?v=1"></script>
-<script src="sharkscar/js/work_queue.js?v=14"></script>
-<script src="sharkscar/js/scar_hints.js?v=3"></script>
-
-<script src="sharkscar/js/signals.js?v=5"></script>
-<script src="sharkscar/js/signals_review.js?v=8"></script>
-<!-- Stream H — 3D lift & volumetrics. Self-gates on /api/pose3d/health; inert when the
-     feature is off, so loading it changes nothing while pose3d.enabled is false. -->
-<script src="sharkscar/js/pose3d.js?v=6"></script>
-<script src="sharkscar/js/panel_ui.js?v=15"></script>
-
-<!-- Lane-visibility popover. Lives at body level so it can escape the dock's
-     overflow:hidden; kept out of the permanent layout to avoid crowding. -->
+<script src="/demos/sharkscar/static/js/video_player.js?v=16"></script>
+<script src="/demos/sharkscar/static/js/pose_schema.js?v=3"></script>
+<script src="/demos/sharkscar/static/js/scar_cards.js?v=4"></script>
+<script src="/demos/sharkscar/static/js/canvas.js?v=76"></script>
+<script src="/demos/sharkscar/static/js/kp_cursor_tag.js?v=3"></script>
+<script src="/demos/sharkscar/static/js/pose_review.js?v=4"></script>
+<script src="/demos/sharkscar/static/js/keypoint_validator.js?v=15"></script>
+<script src="/demos/sharkscar/static/js/effort.js?v=1"></script>
+<script src="/demos/sharkscar/static/js/scar_vocab.js?v=6"></script>
+<script src="/demos/sharkscar/static/js/scar_form.js?v=34"></script>
+<script src="/demos/sharkscar/static/js/scar_edit.js?v=2"></script>
+<script src="/demos/sharkscar/static/js/scar_form_helpers.js?v=6"></script>
+<script src="/demos/sharkscar/static/js/tour_cursor.js?v=6"></script>
+<script src="/demos/sharkscar/static/js/tutorial.js?v=47"></script>
+<script type="module" src="/demos/sharkscar/static/js/pose_guide3d.js?v=11"></script>
+<script src="/demos/sharkscar/static/js/app.js?v=111"></script>
+<script src="/demos/sharkscar/static/js/tracks.js?v=47"></script>
+<script src="/demos/sharkscar/static/js/objects.js?v=6"></script>
+<script src="/demos/sharkscar/static/js/gamification.js?v=16"></script>
+<script src="/demos/sharkscar/static/js/roi.js?v=11"></script>
+<script src="/demos/sharkscar/static/js/frame_context.js?v=32"></script>
+<script src="/demos/sharkscar/static/js/gold_result.js?v=1"></script>
+<script src="/demos/sharkscar/static/js/semester_goal.js?v=1"></script>
+<script src="/demos/sharkscar/static/js/work_queue.js?v=22"></script>
+<script src="/demos/sharkscar/static/js/scar_hints.js?v=12"></script>
+<script src="/demos/sharkscar/static/js/auto_zoom.js?v=6"></script>
+<script src="/demos/sharkscar/static/js/frame_view.js?v=3"></script>
+<script src="/demos/sharkscar/static/js/scar_pin.js?v=41"></script>
+<script src="/demos/sharkscar/static/js/panel_ui.js?v=26"></script>
 <div class="signal-popover hidden" id="signal-lanes-pop"></div>
+<dialog id="demo-credits"><h2>Photo credits</h2><p>Photos are cropped, and the boxes, dots and outlines on them were placed for this demo. The tag trace is simulated and the drone clip is a 3D model (<a href="https://sketchfab.com/DigitalLife3D" target="_blank" rel="noopener">DigitalLife3D</a> Model 92A, CC BY-NC 4.0).</p><ul><li>White shark: brendanboyd, <a href="https://www.inaturalist.org/observations/252279056" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: brendanboyd, <a href="https://www.inaturalist.org/observations/252279056" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Robin White, <a href="https://www.inaturalist.org/observations/339695873" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Barry Langdon-Lassagne, <a href="https://www.inaturalist.org/observations/83213118" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Barry Langdon-Lassagne, <a href="https://www.inaturalist.org/observations/83213118" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Pierre Tellier, <a href="https://www.inaturalist.org/observations/578812" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Hammerhead: Dan Schofield, <a href="https://www.inaturalist.org/observations/303471888" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Hammerhead: Daniel Z, <a href="https://www.inaturalist.org/observations/255216215" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Hammerheads: Daniel Z, <a href="https://www.inaturalist.org/observations/255216215" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Bat ray: Gavin Skeen, <a href="https://www.inaturalist.org/observations/392022037" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Leopard shark: Gavin Skeen, <a href="https://www.inaturalist.org/observations/392008468" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Leopard shark: Gavin Skeen, <a href="https://www.inaturalist.org/observations/392008468" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Whale shark: Daniel Benák, <a href="https://www.inaturalist.org/observations/134590116" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Whale shark: Daniel Benák, <a href="https://www.inaturalist.org/observations/134590116" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li></ul><form method="dialog"><button>Close</button></form></dialog>
 </body>
 </html>

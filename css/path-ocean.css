@@ -828,6 +828,9 @@
   border-top: 1px solid var(--rp-rule);
 }
 
+.rp-plate figcaption a,
+.rp-fold-body a { color: var(--rp-foam); text-underline-offset: 0.18em; }
+
 /* Provenance footnote inside a figcaption: which model drew the points on the
    keypoint clip. Set apart so it reads as a caveat, not as more caption. */
 .rp-caption-note {
@@ -854,6 +857,12 @@
 
 .rp-plate--wide img,
 .rp-plate--wide video { aspect-ratio: 21 / 9; object-position: 50% 40%; }
+
+/* One animal over the years: whole photos side by side, never cropped */
+.rp-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.rp-strip span { display: block; padding: 0.35rem 0.6rem; font-size: 0.74rem; color: var(--rp-body-dim); }
+.rp-section--feature > .rp-plate .rp-strip img { width: 100%; object-fit: contain; }
+@media (max-width: 860px) { .rp-strip { grid-template-columns: repeat(2, 1fr); } .rp-strip > div:first-child { grid-column: 1 / -1; } }
 
 .rp-compare {
   display: grid;
@@ -892,8 +901,8 @@
 
   /* Except where the figure carries axis labels and needs the whole band */
   .rp-section--feature { grid-template-columns: minmax(0, 1fr); }
-  .rp-section--feature > .rp-plate,
-  .rp-section--feature > .rp-fold { grid-column: 1; grid-row: auto; }
+  .rp-section.rp-section--feature > .rp-plate,
+  .rp-section.rp-section--feature > .rp-fold { grid-column: 1; grid-row: auto; }
   .rp-section--feature > .rp-plate img,
   .rp-section--feature > .rp-plate video { margin-inline: auto; width: auto; max-width: 100%; }
 }

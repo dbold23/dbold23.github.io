@@ -95,7 +95,8 @@ JUE = {
     # (README.md:110); the old 6 counted analysis stages and skipped the
     # preprocessing, inter-operator and genomic steps either side of them.
     'pipeline_stages': '11',
-    'strains': '92',
+    # UROC poster: 39 isolates, 7 pesticides, 161 strain x treatment combinations.
+    'strains': '39',
     # README.md:62 — "161 averaged curves, 6 groups, 3 operators, 2018-2025".
     # Groups 1-4 are one operator, 5 and 6 are the other two; the old 4 counted
     # only the first operator's.

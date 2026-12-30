@@ -10,9 +10,8 @@ const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 
 const DIR = '../assets/models/elasmo/';
 
-// Three behaviours each: the ones that show how that animal moves. Calm, smooth
-// clips only, no biting and none of the big dramatic set pieces.
-// `scale` brings a model built at another size to the one unit the rest use;
+// Behaviours that keep moving hard from start to end and need no surface, seabed
+// or prey to make sense: no glides, surface swims, dives or jumps.
 // `names` words clips whose own names say little; `more` links a full page.
 const SPECIES = [
   { key: 'whale-shark', name: 'Whale shark', sci: 'Rhincodon typus', scale: 0.8,
@@ -21,20 +20,18 @@ const SPECIES = [
   { key: 'white-shark', name: 'White shark', sci: 'Carcharodon carcharias',
     featured: ['swim_thunniform', 'burst', 'side_roll'] },
   { key: 'scalloped-hammerhead', name: 'Scalloped hammerhead', sci: 'Sphyrna lewini',
-    featured: ['swim_subcarangiform', 'side_swim_left', 'corkscrew_left'] },
+    featured: ['swim_subcarangiform', 'head_shake', 'corkscrew_left'] },
   { key: 'bat-ray', name: 'Bat ray', sci: 'Myliobatis californica',
-    featured: ['swim_myliobatid', 'glide_turn_left', 'jump'] },
+    featured: ['swim_myliobatid', 'turn_left', 'swim+tail_strike'], names: { 'swim+tail_strike': 'Tail strike' } },
   { key: 'leopard-shark', name: 'Leopard shark', sci: 'Triakis semifasciata',
-    featured: ['swim_subcarangiform', 'glide', 'turn_left'] },
+    featured: ['swim_subcarangiform', 'turn_left', 'sharp_turn_left'] },
   { key: 'blacktip-shark', name: 'Blacktip shark', sci: 'Carcharhinus limbatus',
-    featured: ['swim_carangiform', 'burst', 'ascent'] },
-  { key: 'pycnopodia', name: 'Sunflower sea star', sci: 'Pycnopodia helianthoides',
-    featured: ['crawl', 'arm_raise', 'righting'] },
+    featured: ['swim_carangiform', 'burst', 'sharp_turn_left'] },
 ];
 
 // Layer clips are additive pieces (eyes, a jaw) meant to sit on top of
 // another clip; on their own they show a still animal
-const HIDE = /^layer_|\+|^eyes$/;
+const HIDE = /^layer_|^eyes$/;
 
 const label = (n) => {
   const t = n.replace(/^swim_.*/, 'swim').replace(/_/g, ' ').replace(/ (left|right)$/, '');
@@ -69,7 +66,7 @@ if (root) {
   let last = 0;
   let token = 0;
   const cache = new Map();  // key -> gltf
-  const follow = { v: null };
+  const follow = { v: null, w: null };
 
   // Species chips are plain HTML, so they exist before anything 3D loads
   SPECIES.forEach((sp, i) => {
@@ -123,6 +120,7 @@ if (root) {
     resize();
     new ResizeObserver(resize).observe(canvas);
     follow.v = new THREE.Vector3();
+    follow.w = new THREE.Vector3();
     return true;
   }
 
@@ -195,11 +193,17 @@ if (root) {
     const clips = gltf.animations.filter((a) => !HIDE.test(a.name) && sp.featured.includes(a.name));
     const mixer = new THREE.AnimationMixer(model);
     current = { key: sp.key, holder, model, mixer, clips, action: null, rootBone, rest: new THREE.Vector3() };
+    // A turn ends facing a new way. Carry that heading into the next loop, so the
+    // animal keeps circling instead of snapping back to where it began.
+    current.yaw = new Map(clips.filter((c) => /turn/i.test(c.name)).map((c) => [c.name, netYaw(model, rootBone, c)]));
+    mixer.addEventListener('loop', (e) => {
+      if (e.action === current.action) current.looped = current.yaw.get(e.action.getClip().name) || 0;
+    });
     holder.updateMatrixWorld(true);
     if (rootBone) bodyCentre(current.rest);
 
     controls.target.set(0, 0, 0);
-    camera.position.set(1.15, sp.key === 'pycnopodia' ? 1.1 : 0.45, 1.55);
+    camera.position.set(1.15, 0.45, 1.55);
     controls.autoRotate = !prefersReducedMotion();
     renderClips(sp);
     play(sp.featured.find((n) => clips.some((a) => a.name === n)) || clips[0]?.name);
@@ -246,6 +250,23 @@ if (root) {
     markClip();
   }
 
+  // How far a clip turns the body about the vertical, from the root bone's first
+  // and last pose
+  function netYaw(model, rootBone, clip) {
+    const m = new THREE.AnimationMixer(model);
+    const pose = (t) => {
+      m.setTime(t);
+      model.updateMatrixWorld(true);
+      return rootBone.getWorldQuaternion(new THREE.Quaternion());
+    };
+    m.clipAction(clip).play();
+    const a = pose(0);
+    const q = pose(clip.duration * 0.9999).multiply(a.invert());
+    m.stopAllAction();
+    m.uncacheRoot(model);
+    return 2 * Math.atan2(q.y, q.w);
+  }
+
   // The middle of the skeleton, not its root bone: the root sits at the snout,
   // so following it alone leaves the body out of frame on a vertical breach
   const _b = { v: null };
@@ -269,7 +290,16 @@ if (root) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     if (current) {
+      if (current.rootBone) bodyCentre(follow.w);
       current.mixer.update(dt);
+      if (current.looped) {
+        const { holder } = current;
+        holder.rotateY(current.looped);
+        holder.updateMatrixWorld(true);
+        holder.position.add(follow.w.sub(bodyCentre(follow.v)));
+        holder.updateMatrixWorld(true);
+        current.looped = 0;
+      }
       // Breaches and dives carry the animal away from the origin: let the
       // camera drift after it instead of watching it leave
       if (current.rootBone) {

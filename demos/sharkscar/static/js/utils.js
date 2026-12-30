@@ -1,0 +1,1 @@
+"use strict";function escapeHtml(str){if(str==null)return"";return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}window.uiTrial=function(){const app=window.appState;const who=app?.config?.ui_trial;return who==="everyone"||who==="admins"&&!!app?.currentUser?.is_admin};

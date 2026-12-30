@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/demos/sharkscar/shim.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1117">
+  <title>Tasks - Shark Scar Annotator</title>
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/styles.css?v=33">
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/task_identity.css?v=6">
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/microtasks.css?v=31">
+  <link rel="stylesheet" href="/demos/sharkscar/static/css/problem_report.css?v=2">
+<style>
+.demo-bar{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:4px 14px;background:#0d3b5c;color:#eaf6ff;font:600 13px/1.3 Inter,system-ui,sans-serif;position:relative;z-index:5}
+.demo-bar a,.demo-bar button{color:inherit;background:none;border:0;font:inherit;text-decoration:none;cursor:pointer;min-height:34px;padding:0 10px;display:inline-flex;align-items:center;border-radius:6px}
+.demo-bar a:hover,.demo-bar button:hover{background:#ffffff1f}.demo-tabs{display:inline-flex;gap:2px}
+.demo-tabs a[aria-current]{background:#eaf6ff;color:#0d3b5c}.demo-say{margin:0 auto;font-weight:500}
+.demo-bar :focus-visible{outline:2px solid #ffd27a}
+#demo-credits{border:0;border-radius:10px;max-width:640px;width:calc(100vw - 32px);max-height:80vh;background:#10212f;color:#eaf6ff;font:15px/1.5 Inter,system-ui,sans-serif;padding:20px 24px}
+#demo-credits::backdrop{background:#000a}#demo-credits h2{margin:0 0 8px;font-size:20px}#demo-credits ul{padding:0;margin:12px 0;list-style:none}#demo-credits li{padding:5px 0}
+#demo-credits a{color:#8fd3ff}#demo-credits button{min-height:40px;padding:0 18px;border:0;border-radius:6px;background:#eaf6ff;color:#10212f;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+body:has(.demo-bar){display:flex;flex-direction:column}
+@media(max-width:700px){.demo-say{order:9;width:100%;margin:0;padding:0 10px 4px;font-size:12px}}
+</style>
+</head>
+<body class="mt-body">
+<header class="header">
+  <div class="header-left">
+    <a href="/demos/sharkscar.html?full=1" class="logo">Shark Scar Annotator</a>
+    <span class="header-subtitle">Tasks</span>
+  </div>
+  <div class="header-right">
+    <a href="/demos/sharkscar.html?full=1" class="btn btn-sm btn-ghost mt-hide-phone">Back to Annotator</a>
+    <a href="/demos/sharkscar.html?full=1" class="btn btn-sm btn-ghost mt-only-phone">Full annotator</a>
+  </div>
+</header>
+<div id="mt-band" class="mt-band" hidden>
+  <div class="mt-band-in">
+    <span class="mt-band-tile" aria-hidden="true"><span class="mt-icon"></span></span>
+    <span class="mt-band-title" id="mt-band-title"></span>
+    <span class="mt-mode" id="mt-band-mode"></span>
+    <span class="mt-band-right">
+      <span id="mt-progress" class="mt-progress"></span>
+      <button class="btn btn-sm btn-ghost" id="mt-help-btn" aria-expanded="false">How to</button>
+      <button class="btn btn-sm btn-ghost" id="mt-back">All tasks</button>
+    </span>
+  </div>
+  <div class="mt-train-bar" id="mt-train-bar" hidden><span id="mt-train-fill"></span></div>
+</div>
+<main class="mt-main">
+  <section id="mt-picker" class="mt-picker" aria-label="Choose a task">
+    <h1 class="mt-sr">Tasks</h1>
+    <div id="mt-cards" class="mt-cards"></div>
+  </section>
+  <section id="mt-intro" class="mt-intro" hidden aria-live="polite">
+    <div id="mt-intro-media" class="mt-intro-media"></div>
+    <h2 id="mt-intro-headline" class="mt-intro-h"></h2>
+    <ul id="mt-intro-lines" class="mt-intro-lines"></ul>
+    <h3 class="mt-steps-h">Training <span id="mt-steps-meta" class="mt-steps-meta"></span></h3>
+    <ol id="mt-steps" class="mt-steps"></ol>
+    <div class="mt-intro-actions">
+      <button class="btn btn-primary mt-btn-task" id="mt-intro-go">Start training</button>
+      <button class="btn btn-ghost" id="mt-intro-back">Back</button>
+    </div>
+  </section>
+  <section id="mt-work" class="mt-work" hidden>
+    <aside id="mt-help" class="mt-help-panel" hidden></aside>
+    <p id="mt-question" class="mt-question"></p>
+    <div id="mt-stage" class="mt-stage"></div>
+    <div id="mt-keys" class="mt-keys"></div>
+    <div id="mt-feedback" class="mt-feedback" hidden aria-live="polite"></div>
+  </section>
+  <div class="mt-off" id="mt-off" hidden>Tasks are not enabled on this server.</div>
+</main>
+<script src="/demos/sharkscar/static/js/utils.js"></script>
+<script src="/demos/sharkscar/static/js/scar_vocab.js?v=6"></script>
+<script src="/demos/sharkscar/static/js/line_curve.js?v=1"></script>
+<script src="/demos/sharkscar/static/js/microtasks.js?v=36"></script>
+<dialog id="demo-credits"><h2>Photo credits</h2><p>Photos are cropped, and the boxes, dots and outlines on them were placed for this demo. The tag trace is simulated and the drone clip is a 3D model (<a href="https://sketchfab.com/DigitalLife3D" target="_blank" rel="noopener">DigitalLife3D</a> Model 92A, CC BY-NC 4.0).</p><ul><li>White shark: brendanboyd, <a href="https://www.inaturalist.org/observations/252279056" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: brendanboyd, <a href="https://www.inaturalist.org/observations/252279056" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Robin White, <a href="https://www.inaturalist.org/observations/339695873" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Barry Langdon-Lassagne, <a href="https://www.inaturalist.org/observations/83213118" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Barry Langdon-Lassagne, <a href="https://www.inaturalist.org/observations/83213118" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>White shark: Pierre Tellier, <a href="https://www.inaturalist.org/observations/578812" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Hammerhead: Dan Schofield, <a href="https://www.inaturalist.org/observations/303471888" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Hammerhead: Daniel Z, <a href="https://www.inaturalist.org/observations/255216215" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Hammerheads: Daniel Z, <a href="https://www.inaturalist.org/observations/255216215" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Bat ray: Gavin Skeen, <a href="https://www.inaturalist.org/observations/392022037" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Leopard shark: Gavin Skeen, <a href="https://www.inaturalist.org/observations/392008468" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Leopard shark: Gavin Skeen, <a href="https://www.inaturalist.org/observations/392008468" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Whale shark: Daniel Benák, <a href="https://www.inaturalist.org/observations/134590116" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li><li>Whale shark: Daniel Benák, <a href="https://www.inaturalist.org/observations/134590116" target="_blank" rel="noopener">iNaturalist</a>, CC BY 4.0</li></ul><form method="dialog"><button>Close</button></form></dialog>
+</body>
+</html>

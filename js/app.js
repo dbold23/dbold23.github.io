@@ -7,7 +7,6 @@ import { pageOut, pageIn } from './transition-page.js';
 import './tech-phone.js';
 import './scroll-cue.js';
 import './glass-star.js';
-import './elasmo-gallery.js';
 import { initLazyVideos, initFadeInObserver, observeNewFadeIns } from './effects.js';
 import { initHomescreen, destroyHomescreen } from './homescreen.js';
 import { initScrollManager, destroyScrollManager } from './scroll-manager.js';
@@ -348,19 +347,10 @@ async function openLatest(what) {
     const b = await waitFor(() => document.querySelector('.research-bubble[data-panel="fathomnet"]'));
     b?.click();
   } else if (what === 'elasmo') {
-    // The Jorgensen Lab folder: an app in the dock on the desktop, an icon on
-    // the phone home screen. Whichever is showing.
-    const app = await waitFor(() => [...document.querySelectorAll('#path-tech [data-id="jorgensen"]')]
+    // An app on the desktop, an icon on the phone home screen. Whichever shows.
+    const app = await waitFor(() => [...document.querySelectorAll('#path-tech [data-id="elasmo"]')]
       .find((el) => el.offsetParent !== null));
     app?.click();
-    const file = await waitFor(() => {
-      const f = document.getElementById('file-elasmo');
-      return f && f.offsetParent !== null ? f : null;
-    });
-    if (file) {
-      if (!file.classList.contains('open')) file.querySelector(':scope > .file-toggle')?.click();
-      setTimeout(() => file.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
-    }
   }
 }
 

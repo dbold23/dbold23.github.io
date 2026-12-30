@@ -4,7 +4,7 @@
 
    The sticky panel in the Conservation path used to hold a hand-traced SVG of
    the California coast. It now holds actual satellite imagery draped over
-   actual elevation data, with a camera that can tilt and orbit.
+   actual elevation data, with a camera that can tilt and turn.
 
    Three things have to be true at once:
 
@@ -16,7 +16,7 @@
    and it stops following the scroll until you hand it back (see TAKEOVER).
 
    The third is why this is MapLibre over a real DEM rather than a generated
-   flyover. A video model can fake a convincing drone orbit from one still,
+   flyover. A video model can fake a convincing drone shot from one still,
    but it hallucinates the ridgelines — and this section is called Ground
    Truth. Every hill here is where the elevation data says it is.
 
@@ -100,12 +100,7 @@ let libPromise = null;
 let host = null;
 let ui = null;
 let ro = null;
-let stepObserver = null;
 let sectionObserver = null;
-let panelObserver = null;
-let panelVisible = true;
-let scrollIdleTimer = 0;
-let onPageScroll = null;
 
 let activeStep = 'overview';
 let exploring = false; // TAKEOVER: reader owns the camera
@@ -115,8 +110,8 @@ let hintTimer = 0;
 let tileErrors = 0;
 let styleReady = false;
 
-let orbiting = false;
-let orbitRaf = 0;
+let veil = null; // 2D canvas holding the last finished picture while the next one loads
+let breath = null; // the slow CSS push-in
 
 const prefetched = new Set();
 let prefetchBudget = 0;
@@ -184,10 +179,7 @@ function loadMapLibre() {
 
    WHERE and HOW CLOSE are not composed by hand any more. They come from
    _frames in park-boundaries.geojson — the centre and radius of each park's
-   own boundary — because the camera orbits, and orbiting about a hand-picked
-   trailhead meant the park being described sat off to one side and swung in
-   and out of frame. Rotating about the boundary's own centre puts the park on
-   the axis, so a full turn keeps it there.
+   own boundary — so the park being described sits in the middle of the frame.
 
    `lon`/`lat`/`zoom` below are the fallback for the window between first
    paint and the boundaries arriving, and for the case where that fetch fails
@@ -196,9 +188,7 @@ function loadMapLibre() {
 
    PITCH IS CAPPED AT 56, and that is a measurement rather than a taste.
    With 3D terrain on, MapLibre picks each tile's zoom by its distance from
-   the camera, so a frame holds several resolutions at once and the bands
-   sweep across the imagery as the orbit turns — the thing that reads as the
-   map "constantly changing resolution". Counting distinct raster zoom levels
+   the camera, so a frame holds several resolutions at once. Counting distinct raster zoom levels
    in frame at one stop: 3 at pitch 64, 3 at 60, and 2 from 56 down. Two is
    the floor while terrain is enabled, so 56 buys the whole available
    improvement and nothing below it helps. These were 64 at Nisene and 62 at
@@ -276,8 +266,7 @@ const byStep = (step) => SITES.find((s) => s.step === step) || null;
 
 /* step -> { lon, lat, radiusM }, filled in when the boundaries land. The
    radius is to the FURTHEST boundary vertex from that centre, so it describes
-   a circle rather than a box — a box fitted at one bearing stops fitting the
-   moment the orbit turns away from it. */
+   a circle rather than a box, which fits at any bearing. */
 let frames = {};
 
 /* How much of the panel's shorter axis the park should span. Not 1.0: the
@@ -431,8 +420,6 @@ function addBoundaries(geo) {
     paint: {
       'fill-color': kindCase('#57c8f5', '#7bc96f'),
       'fill-opacity': kindCase(activeCase(0.5, 0.22), activeCase(0.13, 0.04)),
-      'fill-opacity-transition': { duration: 450 },
-      'fill-color-transition': { duration: 450 },
     },
   });
 
@@ -455,7 +442,6 @@ function addBoundaries(geo) {
         13, activeCase(6.5, 3.5),
         16, activeCase(5.5, 3)],
       'line-opacity': 0.6,
-      'line-width-transition': { duration: 450 },
     },
   });
 
@@ -472,8 +458,6 @@ function addBoundaries(geo) {
         16, activeCase(2.6, 1.4)],
       'line-opacity': activeCase(1, 0.8),
       'line-blur': activeCase(0.8, 0),
-      'line-width-transition': { duration: 450 },
-      'line-opacity-transition': { duration: 450 },
     },
   });
 
@@ -645,7 +629,6 @@ function addWalls(geo) {
       'fill-extrusion-height': wallHeight(),
       'fill-extrusion-base': 0,
       'fill-extrusion-opacity': 0.3,
-      'fill-extrusion-height-transition': { duration: 700 },
     },
   });
 }
@@ -669,7 +652,7 @@ function loadBoundaries(gen) {
          exists to prevent. */
       if (geo._frames) {
         frames = geo._frames;
-        if (!exploring) flyToStep(activeStep);
+        if (!exploring) showStep(activeStep);
       }
 
       fetch(WALL_LINES_URL)
@@ -686,6 +669,7 @@ function loadBoundaries(gen) {
     })
     .catch(() => {
       /* no outlines, still a working map */
+      if (gen === generation && map && !exploring) showStep(activeStep);
     });
 }
 
@@ -728,7 +712,7 @@ function buildChrome() {
   on(hint, 'click', () => setExploring(true));
   on(resume, 'click', () => {
     setExploring(false);
-    flyToStep(activeStep);
+    showStep(activeStep);
   });
 }
 
@@ -754,10 +738,10 @@ function setExploring(next) {
   ui.resume.hidden = !next;
 
   if (next) {
-    // The single point where the orbit yields. Every gesture that can move
-    // this camera is gated behind this branch, so nothing else has to watch
-    // for input — see the note in wireInteraction().
-    stopDrift();
+    // Every gesture that can move this camera is gated behind this branch.
+    showToken += 1; // a hop still loading must not lift or drop anything now
+    liftVeil();
+    stopBreath();
     map.scrollZoom.enable();
     if (COARSE) {
       map.dragPan.enable();
@@ -766,7 +750,7 @@ function setExploring(next) {
     updateReadout();
     announce('Map unlocked. Drag to pan, right-drag to tilt and turn, scroll to zoom.');
   } else {
-    stopDrift();
+    startBreath();
     map.scrollZoom.disable();
     if (COARSE) {
       map.dragPan.disable();
@@ -807,155 +791,137 @@ function cameraFor(step) {
     : { center: [frame.lon, frame.lat], zoom, bearing: s.bearing, pitch: s.pitch };
 }
 
-let flightToken = 0;
+// ---- Changing place ----
+//
+// The camera used to fly between stops for up to three seconds and then orbit
+// the site forever. With 3D terrain on, MapLibre picks every tile's zoom level
+// by its distance from the camera, so ANY camera move makes tiles swap between
+// blurry and sharp. Measured before this change: 31 to 64 tile loads per hop,
+// over as many as four zoom levels, all in front of the reader. That was the
+// flicker, and no cache size removes it.
+//
+// So the live camera now never moves while it is being watched. The finished
+// picture is copied onto a veil, the map jumps underneath it, and the veil
+// fades only once every tile of the new place has arrived. Movement comes from
+// a slow CSS push-in on the finished picture, which loads nothing.
+const SETTLE_MS = 120;
+const MAX_HOLD_MS = 4000; // slow connection: show what there is rather than nothing
+const FADE_MS = 700;
 
-// ---- Committing a step ----
-//
-// flyToStep is a 3200ms flight of tens of kilometres with a large bearing
-// swing, and it used to run synchronously from the observer callback the
-// instant the nearest-to-centre step changed. That was survivable while the
-// page scrolled freely, because a gentle scroll usually did not change which
-// step was nearest. Snapping removed that: the smallest input a reader can
-// commit now always changes the step, so the smallest input always launched the
-// largest camera move the section has — and because MapLibre's flyTo begins by
-// hard-stopping whatever is in flight and planning a fresh arc from wherever
-// the camera had got to, a second nudge inside those 3.2 seconds threw the
-// camera somewhere it had never been heading.
-//
-// The observer still decides WHICH step is current, immediately. This only
-// holds the expensive part until the scroll has actually stopped moving, so one
-// flight is planned per resting place rather than one per boundary crossed.
-const SETTLE_MS = 160;
+let showToken = 0;
+let holdTimer = 0;
 let settleTimer = 0;
 let pendingStep = null;
 
+function markCard(step) {
+  document.querySelectorAll('.forest-card').forEach((card) => {
+    card.classList.toggle('visible', card.closest('.forest-step')?.dataset.step === step);
+  });
+}
+
+/* The card answers the scroll at once; only the map waits for it to settle, so
+   a fast scroll past three places loads one of them, not three. */
 function commitStepWhenSettled(step) {
   pendingStep = step;
+  markCard(step);
   clearTimeout(settleTimer);
   settleTimer = setTimeout(() => {
     settleTimer = 0;
     if (!pendingStep || pendingStep === activeStep) return;
     activeStep = pendingStep;
-    flyToStep(activeStep);
-    document.querySelectorAll('.forest-card').forEach((card) => {
-      card.classList.toggle(
-        'visible',
-        card.closest('.forest-step')?.dataset.step === activeStep
-      );
-    });
+    showStep(activeStep);
   }, SETTLE_MS);
 }
 
-function flyToStep(step) {
+function buildVeil() {
+  veil = el('canvas', 'fmap-veil');
+  veil.setAttribute('aria-hidden', 'true');
+  // Opaque from the start, so the first place is not watched loading either.
+  map.getCanvasContainer().appendChild(veil);
+}
+
+/* Copy what is on screen onto the veil. The WebGL buffer is only readable
+   inside the frame that drew it, hence the render event. If a fade is still
+   running, the old veil is drawn back over the top at its current strength, so
+   interrupting one hop with the next never jumps. */
+function holdPicture() {
+  return new Promise((resolve) => {
+    if (!veil || Number(getComputedStyle(veil).opacity) > 0.99) return resolve();
+    map.once('render', () => {
+      if (!map || !veil) return resolve();
+      const src = map.getCanvas();
+      const left = Number(getComputedStyle(veil).opacity);
+      const next = document.createElement('canvas');
+      next.width = src.width;
+      next.height = src.height;
+      const ctx = next.getContext('2d');
+      ctx.drawImage(src, 0, 0);
+      if (left > 0.01 && veil.width) {
+        ctx.globalAlpha = left;
+        ctx.drawImage(veil, 0, 0, next.width, next.height);
+      }
+      veil.width = next.width;
+      veil.height = next.height;
+      veil.getContext('2d').drawImage(next, 0, 0);
+      veil.style.transition = 'none';
+      veil.style.opacity = '1';
+      void veil.offsetWidth;
+      resolve();
+    });
+    map.triggerRepaint();
+  });
+}
+
+function liftVeil() {
+  clearTimeout(holdTimer);
+  holdTimer = 0;
+  if (!veil) return;
+  veil.style.transition = REDUCED ? 'none' : `opacity ${FADE_MS}ms ease-in-out`;
+  veil.style.opacity = '0';
+}
+
+function showStep(step) {
   if (!map || exploring) return;
-  stopDrift();
+  const token = ++showToken;
+  clearTimeout(holdTimer);
 
-  const cam = cameraFor(step);
   const site = byStep(step);
-  const token = ++flightToken;
-
-  if (REDUCED) {
-    map.jumpTo(cam);
-  } else {
-    const bearing = shortestBearing(map.getBearing(), cam.bearing);
-
-    /* Every leg used to be given the same 3200ms whatever it was. The legs are
-       not the same: the overview frame is four zoom levels and tens of
-       kilometres from the nearest site, while two neighbouring preserves are a
-       short hop. Handing both the same budget makes the short one crawl and the
-       long one tear — and the long one is the very first move a reader
-       triggers, because the section opens on the overview frame and the first
-       card leaves it. Scaling by how far the camera actually has to travel is
-       what makes them read at the same speed. */
-    const legs =
-      Math.abs(map.getZoom() - cam.zoom) / 4 +
-      Math.abs(bearing - map.getBearing()) / 180 +
-      Math.abs((cam.pitch ?? 0) - map.getPitch()) / 60;
-    const duration = 1500 + 1500 * Math.min(1, legs);
-
-    map.flyTo({
-      ...cam,
-      // Continue turning the way the drift was already going rather than
-      // unwinding — this is what makes leaving one site and arriving at the
-      // next read as a single move instead of two.
-      bearing,
-      duration,
-      // A flatter arc than the default. flyTo climbs to clear the distance,
-      // and over terrain a high climb reads as being yanked upward.
-      curve: 1.1,
-      /* Ease in as well as out. The pure ease-out had a derivative of 3 at t=0,
-         so better than a quarter of the whole move happened in the first tenth
-         of a second — the lurch. This still settles onto the site rather than
-         stopping dead on it, it just no longer starts at three times its own
-         average speed. */
-      easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-      essential: true,
-    });
-
-    /* Hand the flight over to the drift the moment it settles. Guarded by a
-       token because moveend fires for every move, including the ones this
-       very drift causes and any flight that has since superseded it. */
-    map.once('moveend', () => {
-      if (token !== flightToken) return;
-      // Through resumeDrift, not startDrift: a flight can perfectly well land
-      // while the panel has scrolled off or the reader is still moving, and
-      // neither is a moment to start redrawing terrain every frame.
-      resumeDrift();
-    });
-  }
-
-  repaintBoundaries();
-  schedulePrefetch(step);
   announce(site ? `Now showing ${site.name}. ${site.note}.` : 'Showing the whole working area.');
+
+  holdPicture().then(() => {
+    if (token !== showToken || !map || exploring) return;
+    map.jumpTo(cameraFor(step));
+    repaintBoundaries();
+
+    const arrive = () => {
+      if (token !== showToken) return;
+      map?.off('idle', arrive);
+      liftVeil();
+      // Only now, so warming the neighbours never competes with this place.
+      schedulePrefetch(step);
+    };
+    map.once('idle', arrive);
+    holdTimer = setTimeout(arrive, MAX_HOLD_MS);
+  });
 }
 
-// ---------------------------------------------------------------- orbit ----
-
-/* The camera keeps circling the site it has landed on, and starts on its own
-   once each flight settles — no button, nothing to press.
-
-   Speed is the whole design here. A drone orbit reads as cinematic at a few
-   degrees per second and as nausea above about ten, so this sits at 6°/s: a
-   reader lingering fifteen seconds at a stop sees roughly a quarter turn,
-   which is plainly moving without ever demanding to be watched. It is driven
-   by elapsed time rather than frame count so a slow device orbits at the same
-   rate as a fast one, just less smoothly. */
-const ORBIT_DEG_PER_SEC = 6;
-
-let lastFrameTime = 0;
-
-function startDrift() {
-  if (!map || orbiting || REDUCED || exploring) return;
-  orbiting = true;
-  lastFrameTime = 0;
-
-  const frame = (t) => {
-    if (!orbiting || !map) return;
-    if (lastFrameTime) {
-      // Clamp dt so a backgrounded tab doesn't resume with a violent spin
-      const dt = Math.min((t - lastFrameTime) / 1000, 0.1);
-      map.setBearing(map.getBearing() + ORBIT_DEG_PER_SEC * dt);
-    }
-    lastFrameTime = t;
-    orbitRaf = requestAnimationFrame(frame);
-  };
-  orbitRaf = requestAnimationFrame(frame);
+function startBreath() {
+  if (REDUCED || breath || exploring || !map) return;
+  breath = map.getCanvasContainer().animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }],
+    { duration: 24000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }
+  );
 }
 
-function stopDrift() {
-  if (!orbiting) return;
-  orbiting = false;
-  cancelAnimationFrame(orbitRaf);
-  orbitRaf = 0;
-  lastFrameTime = 0;
-}
-
-/* Pick the way round that is actually shorter. Left alone, a drift that has
-   wandered to 350° flying to a stop that wants 10° would unwind the long way
-   — most of a rotation backwards, in the middle of what should read as one
-   continuous move. */
-function shortestBearing(from, to) {
-  return from + (((((to - from) % 360) + 540) % 360) - 180);
+/* Ease back to true size when the reader takes the map: a scaled canvas would
+   put the ground a few pixels away from the pointer. */
+function stopBreath() {
+  if (!breath || !map) return;
+  const node = map.getCanvasContainer();
+  const from = getComputedStyle(node).transform;
+  breath.cancel();
+  breath = null;
+  node.animate([{ transform: from }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
 }
 
 // --------------------------------------------------------------- tiles -----
@@ -981,7 +947,7 @@ function updateReadout() {
 
 // ------------------------------------------------------------- prefetch ----
 
-/* Warming the next stop's tiles so a flight lands on imagery instead of grey.
+/* Warming the next stop's tiles so the change of place is quick.
    Deliberately frugal: only the steps either side of the current one, only on
    idle, never on a metered or slow connection, and hard-capped — scrolling
    the section should cost a few hundred KB, not the whole corpus. */
@@ -994,17 +960,19 @@ function slowConnection() {
 }
 
 function tilesForView(lat, lon, zoom, width, height) {
-  const z = Math.min(Math.round(zoom), BASE.maxzoom);
+  // 256 px tiles on a 512 px world: MapLibre draws one level deeper than the
+  // camera's own zoom. Asking for round(zoom) warmed tiles it never used.
+  const z = Math.min(Math.round(zoom + 1), BASE.maxzoom);
   const n = 2 ** z;
   const x = ((lon + 180) / 360) * n;
   const rad = (lat * Math.PI) / 180;
   const y = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
 
-  /* A tile from level z draws at 256 * 2^(zoom - z) screen pixels, not 256,
+  /* A tile from level z draws at 512 * 2^(zoom - z) screen pixels, not 256,
      because the camera sits at fractional zooms — and a pitched camera sees
      further still, so the span is padded. Getting this wrong leaves a third
      of every landing loading in front of the reader. */
-  const tilePx = 256 * 2 ** (zoom - z);
+  const tilePx = 512 * 2 ** (zoom - z);
   const pitchPad = 1.6;
   const halfW = (width / 2 / tilePx) * pitchPad;
   const halfH = (height / 2 / tilePx) * pitchPad;
@@ -1023,7 +991,7 @@ function warmStep(step) {
   const site = byStep(step);
   if (!site || !map) return;
 
-  /* The camera this asks for has to be the camera the flight will actually
+  /* The camera this asks for has to be the camera the hop will actually
      use, and those were two different cameras. cameraFor prefers a zoom derived
      from the site's own boundary once the outlines have landed, falling back to
      the hand-picked stop until then — while this warmed site.zoom regardless.
@@ -1034,7 +1002,8 @@ function warmStep(step) {
   const cam = cameraFor(step);
   const [lon, lat] = cam.center;
 
-  const { width, height } = map.getCanvas();
+  // CSS pixels: the canvas is larger than the panel on a high-density screen.
+  const { clientWidth: width, clientHeight: height } = map.getCanvas();
   const spec = BASE;
 
   tilesForView(lat, lon, cam.zoom, width, height).forEach(([z, y, x]) => {
@@ -1073,40 +1042,30 @@ function watchSteps() {
   const steps = document.querySelectorAll('.forest-step');
   if (!steps.length) return;
 
-  const onScreen = new Set();
-
-  stepObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
-      if (!onScreen.size) return;
-
-      /* Whichever step is nearest the middle of the viewport wins. Taking the
-         last intersecting entry instead looks equivalent and is not: a fast
-         scroll or an anchor jump delivers several steps in one batch, and the
-         map would follow whichever the browser listed last — leaving the
-         imagery on one preserve while the card beside it describes another. */
-      const mid = window.innerHeight / 2;
-      let best = null;
-      let bestDistance = Infinity;
-      onScreen.forEach((node) => {
-        const r = node.getBoundingClientRect();
-        const d = Math.abs(r.top + r.height / 2 - mid);
-        if (d < bestDistance) {
-          bestDistance = d;
-          best = node;
-        }
-      });
-
-      const step = best?.dataset.step;
-      if (!step || step === activeStep) return;
-      commitStepWhenSettled(step);
-    },
-    // A band across the middle of the viewport, so a step becomes active when
-    // it reaches the reader's eyeline rather than when it first peeks in.
-    { threshold: 0, rootMargin: '-45% 0px -45% 0px' }
-  );
-
-  steps.forEach((s) => stepObserver.observe(s));
+  /* The place being read is the one under the reader's eyeline: the middle of
+     the window, or on a phone the middle of what is left below the pinned map.
+     Using the plain middle there sat right at the map's edge, so the first
+     card could rest in full view and never be picked. */
+  const panel = host?.closest('.forest-map-sticky') || host;
+  let queued = 0;
+  const pick = () => {
+    queued = 0;
+    const p = panel?.getBoundingClientRect();
+    const onTop = p && p.width > window.innerWidth * 0.9 && p.top <= 1 && p.bottom > 0;
+    const top = onTop ? Math.min(p.bottom, window.innerHeight) : 0;
+    const eye = (top + window.innerHeight) / 2;
+    for (const node of steps) {
+      const r = node.getBoundingClientRect();
+      if (r.top > eye || r.bottom <= eye) continue;
+      const step = node.dataset.step;
+      if (step && step !== (settleTimer ? pendingStep : activeStep)) commitStepWhenSettled(step);
+      return;
+    }
+  };
+  on(window, 'scroll', () => {
+    if (!queued) queued = requestAnimationFrame(pick);
+  }, { passive: true });
+  teardown.push(() => cancelAnimationFrame(queued));
 
   /* Hand the camera back once the section is off screen. On touch, exploring
      enables dragging, which claims the gesture — without this a reader who
@@ -1117,72 +1076,14 @@ function watchSteps() {
   sectionObserver = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) {
-        stopDrift();
-        if (exploring) setExploring(false);
-        return;
+        if (!exploring) return;
+        setExploring(false);
+        showStep(activeStep);
       }
-      /* Resuming the orbit is the panel observer's job below, not this one's.
-         Scrolling back up out of the footer brings the section's bottom edge
-         on screen well before the sticky panel returns, so starting here would
-         put the map back to a full-rate redraw while it is still off screen —
-         the exact frame this pair is meant to protect. */
     },
     { threshold: 0 }
   );
   sectionObserver.observe(section);
-
-  /* The orbit is a rAF loop calling map.setBearing() every frame, which makes
-     MapLibre redraw the whole terrain scene every frame. It is by a wide margin
-     the most expensive thing on this path, and the section observer above is
-     the wrong thing to gate it on: #path-forest is around 3600px tall, so it
-     goes on intersecting long after the map itself has scrolled away. Leaving
-     the last card was therefore the worst frame on the page — a full-rate
-     WebGL redraw of a panel nobody can see, while that same large layer is
-     being scrolled and the footer underneath it is painting for the first time.
-     Gate it on the panel instead, which stops exactly when it leaves the
-     screen. */
-  const panel = host?.closest('.forest-map-sticky') || host;
-  if (panel) {
-    panelObserver = new IntersectionObserver(
-      ([entry]) => {
-        panelVisible = entry.isIntersecting;
-        if (!panelVisible) {
-          stopDrift();
-          return;
-        }
-        resumeDrift();
-      },
-      { threshold: 0 }
-    );
-    panelObserver.observe(panel);
-  }
-
-  /* And the orbit gives way to the scroll.
-
-     On a phone the panel stays pinned across the whole card column, so it is
-     still on screen — still redrawing the terrain scene on every frame — for
-     the entire length of the reader's journey out of the last location and
-     into the footer. That redraw is competing with the compositor for exactly
-     the frames the scroll needs, and it is decorative: nobody is admiring a
-     six-degrees-per-second bearing creep while the page is moving under their
-     thumb. So it stands down while the page scrolls and picks up again once
-     the scroll settles, on the same settle window the camera commit uses. */
-  onPageScroll = () => {
-    stopDrift();
-    clearTimeout(scrollIdleTimer);
-    scrollIdleTimer = setTimeout(() => {
-      scrollIdleTimer = 0;
-      resumeDrift();
-    }, SETTLE_MS);
-  };
-  window.addEventListener('scroll', onPageScroll, { passive: true });
-}
-
-function resumeDrift() {
-  if (!panelVisible || exploring || document.hidden) return;
-  if (scrollIdleTimer) return;         // still mid-scroll
-  if (map?.isEasing()) return;         // a flight starts its own on arrival
-  startDrift();
 }
 
 /* app.js calls start() while #path-forest is still display:none (app.js:105
@@ -1212,8 +1113,7 @@ function watchSize() {
 
       /* The frame is a fraction of the panel, so a panel that changed size is
          now framing the wrong amount of park. Zoom only — centre, bearing and
-         pitch are all still correct — and never on top of a flight in
-         progress or a reader who has taken the camera. */
+         pitch are all still correct — and never on top of a reader who has taken the camera. */
       const site = byStep(activeStep);
       const zoom = site && frames[activeStep] ? zoomForFrame(frames[activeStep], site.pitch) : null;
       if (zoom != null && !exploring && !map.isEasing()) map.setZoom(zoom);
@@ -1229,8 +1129,7 @@ function wireInteraction() {
   const canvas = map.getCanvasContainer();
 
   /* DOM events on the container rather than MapLibre's movestart/zoomstart,
-     because flyTo fires those itself — a naive listener would have the camera
-     cancel its own flight the moment it started one. */
+     because jumpTo fires those itself, and a hop is not the reader taking hold. */
   on(canvas, 'pointerdown', (e) => {
     if (COARSE) return; // a touch drag is the page-scroll gesture, not a grab
     if (e.target.closest('.fmap-ui')) return;
@@ -1257,25 +1156,11 @@ function wireInteraction() {
     if (e.key !== 'Escape') return;
     if (!exploring) return;
     setExploring(false);
-    flyToStep(activeStep);
+    showStep(activeStep);
   });
 
-  /* The orbit used to be killed here by a listener on pointerdown, wheel and
-     touchstart. The wheel was the mistake: cooperativeGestures means a bare
-     wheel over this map scrolls the PAGE and moves nothing, so scrolling down
-     the section stopped the orbit at every stop while the camera sat still —
-     the reader saw one turn on arrival and a frozen frame from then on.
-
-     Nothing needs to watch raw input at all. dragPan, scrollZoom and
-     touchZoomRotate are all disabled until setExploring(true), so there is no
-     way to move this camera without going through that one function, and that
-     is where the orbit now yields.
-
-     With one exception: MapLibre's own zoom and compass buttons sit in a
-     sibling container, outside everything above, and drive the camera
-     directly. Pressing one is unambiguously taking it — especially the
-     compass, which resets north, a thing the orbit would undo within seconds
-     if it kept running. */
+  /* MapLibre's own zoom and compass buttons sit in a sibling container and
+     drive the camera directly. Pressing one is unambiguously taking it. */
   on(map.getContainer(), 'pointerdown', (e) => {
     if (e.target.closest('.maplibregl-ctrl-group button')) setExploring(true);
   });
@@ -1292,8 +1177,7 @@ function wireInteraction() {
      and renderToTexture undefined.
 
      What the reader sees is the panel's own background colour with all the
-     chrome still drawn on top, no console error, and the orbit still
-     turning the bearing — a map that looks alive and blank. It never heals:
+     chrome still drawn on top and no console error — a map that looks alive and blank. It never heals:
      fresh tiles keep arriving and uploading fine, and none of them are
      drawn.
 
@@ -1301,12 +1185,11 @@ function wireInteraction() {
      teardown, but two details matter: it must not run inside the handler,
      because it removes the very canvas that fired the event; and destroy()
      resets activeStep to 'overview', so the step has to be carried across
-     or the reader gets a 3.2 s flight back from the coast. */
+     or the reader is sent back to the overview. */
   let contextDead = false;
 
   map.on('webglcontextlost', () => {
     contextDead = true;
-    stopDrift();
     if (ui) ui.fail.hidden = false;
   });
 
@@ -1318,15 +1201,6 @@ function wireInteraction() {
       init(container);
       activeStep = step;
     });
-  });
-
-  /* Nothing to orbit for on a tab nobody is looking at. rAF is already
-     throttled when hidden, but the section observer would happily restart the
-     drift on a backgrounded tab, and this map's every frame is a full terrain
-     render. */
-  on(document, 'visibilitychange', () => {
-    if (document.hidden) stopDrift();
-    else resumeDrift();
   });
 
   map.on('move', updateReadout);
@@ -1394,27 +1268,11 @@ export function init(container) {
         touchZoomRotate: !COARSE,
         scrollZoom: false,
         keyboard: true,
-        fadeDuration: REDUCED ? 0 : 300,
+        fadeDuration: 0,
 
-        /* Hold a whole revolution's worth of tiles.
-           MapLibre sizes its tile cache as (tiles across + 1) x (tiles down
-           + 1) x maxTileCacheZoomLevels, which defaults to 5 — about 75 tiles
-           in this panel. That is tuned for a map that sits still. This one
-           orbits, so tiles leave the frame behind the camera and come back a
-           revolution later, and at 75 the cache was pinned at exactly its
-           maximum and evicting them in between: measured 11 tile loads per
-           revolution, every revolution, forever. Each reload draws first from
-           an overzoomed parent and then sharpens, which is the imagery
-           visibly changing resolution as the view turns.
-
-           At 12 the cache holds 180 and steady-state loads per revolution
-           measured ZERO — the orbit closes on itself entirely from cache. 24
-           was no better (it only got to 6 before, mid-warm), so this is the
-           knee, not the ceiling.
-
-           Note maxTileCacheSize is the WRONG knob and cannot do this: the
-           vendored code takes Math.min(maxTileCacheSize, computed), so it can
-           only ever shrink the cache. */
+        /* Keep the neighbouring places in memory, so scrolling back is
+           instant. The default of 5 evicts a place as soon as you leave it.
+           maxTileCacheSize cannot do this: it only ever shrinks the cache. */
         maxTileCacheZoomLevels: 12,
       });
 
@@ -1422,6 +1280,8 @@ export function init(container) {
          696 px panel, and expanded they wrapped to two lines welded to the
          bottom edge, under the hint pill and into the right-edge dissolve.
          See the .maplibregl-ctrl-attrib rules in path-forest.css. */
+      buildVeil();
+      startBreath();
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
       /* ...and compact still opens itself. MapLibre's _updateCompact adds
@@ -1456,7 +1316,7 @@ export function init(container) {
       wireInteraction();
       watchSize();
 
-      /* Budget first: flyToStep schedules a prefetch pass itself and warmStep
+      /* Budget first: showStep schedules a prefetch pass itself and warmStep
          reads the budget when the idle callback fires rather than when it is
          queued — but relying on that ordering would trap whoever edits next. */
       prefetchBudget = PREFETCH_TILE_CAP;
@@ -1480,7 +1340,12 @@ export function init(container) {
 export function destroy() {
   generation += 1;
 
-  stopDrift();
+  showToken += 1;
+  clearTimeout(holdTimer);
+  holdTimer = 0;
+  if (breath) breath.cancel();
+  breath = null;
+  veil = null;
   clearTimeout(hintTimer);
   hintTimer = 0;
   // A step waiting on the scroll to settle must not fly a map that is being
@@ -1495,22 +1360,6 @@ export function destroy() {
     idleHandle = 0;
   }
 
-  if (stepObserver) {
-    stepObserver.disconnect();
-    stepObserver = null;
-  }
-  if (onPageScroll) {
-    window.removeEventListener('scroll', onPageScroll);
-    onPageScroll = null;
-  }
-  clearTimeout(scrollIdleTimer);
-  scrollIdleTimer = 0;
-  panelVisible = true;
-
-  if (panelObserver) {
-    panelObserver.disconnect();
-    panelObserver = null;
-  }
   if (sectionObserver) {
     sectionObserver.disconnect();
     sectionObserver = null;

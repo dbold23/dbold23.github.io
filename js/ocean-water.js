@@ -36,11 +36,15 @@ const FAR_Z = -76;
 const MODEL_DIR = 'assets/models/elasmo/bg/';
 const SHARKS = [
   { key: 'white-shark', clip: 'swim_thunniform', length: 17, speed: [10, 16], depth: [-52, -18], beat: 1.0 },
+  // The biggest and slowest thing in the water. Its open-mouthed clip shares the
+  // swim clip's beat, so the two can be blended for the gulp (see updateGulp).
+  // `girth` is the trunk: read off the bounds it would count the pectorals.
+  { key: 'whale-shark', clip: 'Cruise', gape: 'MouthOpen', length: 24, girth: 5, speed: [5, 7.5], depth: [-36, -20], deepest: -33, beat: 0.9, rest: [8, 18] },
   { key: 'leopard-shark', clip: 'swim_subcarangiform', length: 8.5, speed: [8, 13], depth: [-44, -13], beat: 1.0 },
   { key: 'scalloped-hammerhead', clip: 'swim_subcarangiform', length: 12, speed: [9, 15], depth: [-50, -16], beat: 1.0 },
   { key: 'bat-ray', clip: 'swim_myliobatid', length: 9, speed: [6, 10], depth: [-40, -14], beat: 0.8, ray: true },
   { key: 'blacktip-shark', clip: 'swim_carangiform', length: 9.5, speed: [11, 17], depth: [-46, -14], beat: 1.1 },
-].map((c) => ({ ...c, url: MODEL_DIR + c.key + '.glb', rest: [5, 14] }));
+].map((c) => ({ rest: [5, 14], ...c, url: MODEL_DIR + c.key + '.glb' }));
 
 // Never more than this many in the water at once, whatever has loaded
 const MAX_ACTIVE = 2;
@@ -294,6 +298,7 @@ function createBubbles(count, wakeCount) {
     // wake with them.
     wakeCount,
     wakeCursor: 0,
+    snack: -1,         // the one bubble a whale shark is on its way to eat
     active: count,
     pos,
     scale,
@@ -523,6 +528,7 @@ function emitWake(state, shark, count) {
 
   for (let n = 0; n < count; n++) {
     const i = state.wakeCursor++ % state.wakeCount;
+    if (i === state.snack) continue;    // spoken for
     const ix = i * 3;
     const back = shark.length * (0.42 + Math.random() * 0.16);
     const r = (0.05 + Math.random() * 0.16) * bubbleScale();
@@ -694,6 +700,17 @@ function createShafts() {
 // Each animal is a skinned rig with its own swim clip, driven by a mixer whose
 // speed follows how hard the animal is working along its path.
 
+// An open mouth shows the back of the skin. Unlit, it reads as a throat rather
+// than as more spots.
+function darkenInside(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'if (!gl_FrontFacing) outgoingLight *= 0.12;\n#include <opaque_fragment>'
+    );
+  };
+}
+
 function makeShark(gltf, cfg) {
   const model = gltf.scene;
 
@@ -708,6 +725,7 @@ function makeShark(gltf, cfg) {
     m.side = THREE.DoubleSide;   // the fins are single sheets
     m.roughness = Math.min(1, (m.roughness ?? 1) * 0.9 + 0.25);
     m.metalness = 0.05;
+    if (cfg.gape) darkenInside(m);
   });
   if (!found) return null;
 
@@ -739,13 +757,24 @@ function makeShark(gltf, cfg) {
     action.time = Math.random() * clip.duration;
   }
 
+  // Held at zero weight until there is something to eat
+  const gapeClip = cfg.gape && THREE.AnimationClip.findByName(gltf.animations, cfg.gape);
+  const gape = action && gapeClip ? mixer.clipAction(gapeClip) : null;
+  if (gape) {
+    gape.play();
+    gape.setEffectiveWeight(0);
+    gape.time = action.time;
+  }
+
   return {
     pivot,
     mixer,
     action,
+    gape,
+    gulp: null,
     cfg,
     length: cfg.length,
-    girth: cfg.length * (size.y / size.x) * 1.2,
+    girth: cfg.girth ?? cfg.length * (size.y / size.x) * 1.2,
     // Lateral half-span, read off the model. Running along x puts this span in
     // world Z, so the far corner of the body sits in a slice of the frustum
     // `reach` deeper than the centre does.
@@ -794,9 +823,11 @@ function planRun(shark) {
   const push = 1 + (1 - room) * 1.5;
   const near = cfg.depth[1] * push;
   const far = cfg.depth[0] * push;
-  const z = close
+  let z = close
     ? near + (near - far) * 0.35 * Math.random()
     : far + Math.random() * (near - far);
+  // Past this the fog has eaten it, however narrow the frame
+  if (cfg.deepest) z = Math.max(z, cfg.deepest);
 
   const { halfH } = frustumAt(z);
   const dir = Math.random() < 0.5 ? 1 : -1;
@@ -822,7 +853,10 @@ function planRun(shark) {
   // what it under-paid the deep one.
   const z0 = z - depthSwing;
   const z3 = z + depthSwing;
-  const anchor = (zz) => edgeAt(Math.abs(zz) + shark.reach) + shark.length * 0.5;
+  // A narrow frame is crossed in a couple of seconds, too quick for a bubble to
+  // rise and meet the mouth, so the gulper starts further out and swims slower
+  const runup = shark.gape ? (1 - room) * 10 : 0;
+  const anchor = (zz) => edgeAt(Math.abs(zz) + shark.reach) + shark.length * 0.5 + runup;
 
   const p0 = new THREE.Vector3(-dir * anchor(z0), y0, z0);
   const p3 = new THREE.Vector3(dir * anchor(z3), y1, z3);
@@ -834,11 +868,105 @@ function planRun(shark) {
   );
 
   shark.curve = new THREE.CubicBezierCurve3(p0, p1, p2, p3);
-  const speed = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
+  const speed = (cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]))
+    * (shark.gape ? 1 - (1 - room) * 0.4 : 1);
   shark.duration = shark.curve.getLength() / speed;
   shark.u = 0;
   shark.state = 'run';
   shark.pivot.visible = true;
+  if (shark.gape) planGulp(shark, dir);
+}
+
+// ---- The gulp ----
+//
+// One bubble rises from below the frame on a course that meets the open mouth
+// near the middle of the pass. It is borrowed from the wake stock and left
+// marked as parked, which keeps the drift and the shoving off it: the timing
+// only works if nothing else moves it.
+
+const MOUTH = { ahead: 0.47, drop: 0.012 };   // from the body's centre, in lengths
+const OPEN_FOR = 1.7;       // seconds the mouth takes to open before the meeting
+const SWALLOW = 0.55;       // and the bubble takes to go down after it
+const _mouth = new THREE.Vector3();
+
+function mouthAt(shark, u, out) {
+  shark.curve.getPointAt(u, out);
+  shark.curve.getTangentAt(u, _tan);
+  out.addScaledVector(_tan, shark.length * MOUTH.ahead);
+  out.y -= shark.length * MOUTH.drop;
+  return out;
+}
+
+function planGulp(shark, dir) {
+  releaseSnack(shark);
+  if (!bubbles?.wakeCount) return;
+
+  // The first moment the snout is just past the middle of the frame
+  let u = 0.2;
+  for (; u < 0.8; u += 0.02) {
+    mouthAt(shark, u, _mouth);
+    if (_mouth.x * dir > frustumAt(_mouth.z).halfW * 0.08) break;
+  }
+  const i = bubbles.wakeCount - 1;
+  const at = u * shark.duration;
+  const { halfH } = frustumAt(_mouth.z);
+  shark.gulp = {
+    i,
+    at,
+    meet: _mouth.clone(),
+    r: shark.length * 0.036,
+    rise: (halfH * 1.15 + 2 + _mouth.y) / at,
+    done: false,
+  };
+  bubbles.snack = i;
+  bubbles.parked[i] = 1;
+  bubbles.alpha[i] = 0.9;
+  bubbles.mesh.geometry.getAttribute('aAlpha').needsUpdate = true;
+}
+
+function releaseSnack(shark) {
+  if (!shark.gulp) return;
+  shark.gulp = null;
+  shark.gape.setEffectiveWeight(0);
+  shark.action.setEffectiveWeight(1);
+  if (!bubbles) return;
+  bubbles.pos[bubbles.wakeCount * 3 - 2] = -1e4;
+  bubbles.snack = -1;
+}
+
+function updateGulp(shark, state) {
+  const g = shark.gulp;
+  const t = shark.u * shark.duration - g.at;    // seconds since the meeting
+  const smooth = THREE.MathUtils.smoothstep;
+
+  const open = smooth(t, -OPEN_FOR, -0.25) * (1 - smooth(t, SWALLOW * 0.7, SWALLOW + 1.1));
+  shark.gape.setEffectiveWeight(open);
+  shark.action.setEffectiveWeight(1 - open);
+  if (g.done) return;
+
+  const ix = g.i * 3;
+  if (t < 0) {
+    // A slow wander on the way up that settles as it arrives
+    const loose = Math.min(1, -t / 2.5);
+    state.pos[ix] = g.meet.x + Math.sin(t * 1.9) * 0.5 * loose;
+    state.pos[ix + 1] = g.meet.y + g.rise * t;
+    state.pos[ix + 2] = g.meet.z;
+    state.scale[g.i] = g.r;
+  } else {
+    // In past the lips and back down the throat, carried along with the head
+    const k = Math.min(1, t / SWALLOW);
+    mouthAt(shark, Math.min(1, shark.u), _mouth)
+      .addScaledVector(_tan, -shark.length * 0.12 * k);
+    state.pos[ix] = THREE.MathUtils.lerp(g.meet.x, _mouth.x, smooth(k, 0, 0.5));
+    state.pos[ix + 1] = THREE.MathUtils.lerp(g.meet.y, _mouth.y, smooth(k, 0, 0.5));
+    state.pos[ix + 2] = THREE.MathUtils.lerp(g.meet.z, _mouth.z, smooth(k, 0, 0.5));
+    state.scale[g.i] = g.r * (1 - smooth(k, 0.45, 1));
+    if (k === 1) {
+      g.done = true;
+      state.pos[ix + 1] = -1e4;
+    }
+  }
+  state.mesh.geometry.getAttribute('aScale').needsUpdate = true;
 }
 
 let lastKey = null;
@@ -863,6 +991,7 @@ function updateShark(shark, dt, time, bubbleState) {
   shark.u += dt / shark.duration;
 
   if (shark.u >= 1) {
+    releaseSnack(shark);
     shark.state = 'wait';
     shark.wait = shark.cfg.rest[0] + Math.random() * (shark.cfg.rest[1] - shark.cfg.rest[0]);
     shark.pivot.visible = false;
@@ -880,6 +1009,10 @@ function updateShark(shark, dt, time, bubbleState) {
   // A faster beat when it is working, a lazier one on the glide
   if (shark.action) {
     shark.action.timeScale = shark.cfg.beat * (0.55 + shark.speed / shark.cfg.speed[1] * 0.6);
+  }
+  if (shark.gulp) {
+    shark.gape.timeScale = shark.action.timeScale;
+    updateGulp(shark, bubbleState);
   }
   shark.mixer.update(dt);
 

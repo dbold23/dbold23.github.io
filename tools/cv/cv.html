@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- Source of assets/Sambold_Daniel_CV.pdf. Build it with: node tools/cv/build_pdf.js -->
+<html lang="en"><head><meta charset="utf-8"><title>Daniel Sambold, CV</title><style>@page{size:letter;margin:.5in .5in .45in}*{box-sizing:border-box}body{margin:0;font:8.7pt/1.36 Arial,"Liberation Sans",sans-serif;color:#111}
+h1{margin:0;text-align:center;font-size:17pt;letter-spacing:.06em;color:#14284b}.c{text-align:center;color:#333}
+h2{margin:7pt 0 3pt;font-size:9.6pt;letter-spacing:.08em;text-transform:uppercase;color:#14284b;border-bottom:1px solid #14284b}
+.hd{display:flex;justify-content:space-between;margin-top:3pt;break-after:avoid;font-size:9.1pt}.hd i{color:#444;font-size:8.3pt}.sub{font-style:italic;color:#444;font-size:8.3pt;break-after:avoid}
+ul{margin:1pt 0 0;padding-left:10pt}li{margin:0 0 1.2pt;break-inside:avoid}.sk{display:flex}.sk b{flex:0 0 86pt}.sk span{flex:1}</style></head><body>
+<h1>DANIEL SAMBOLD</h1>
+<div class="c">Monterey Bay, CA | (858) 610-6227 | daniel.sambold@gmail.com</div>
+<div class="c">dbold23.github.io | github.com/dbold23 | linkedin.com/in/daniel-sambold-620b37221</div>
+<h2>Education</h2>
+<div class="hd"><b>California State University, Monterey Bay</b><i>Graduated Spring 2026</i></div>
+<div class="sub">B.S. Marine Science, Minor in Biology · UROC Innovation Scholar (CSUN HSI Equity Innovation Hub &amp; Apple)</div>
+<h2>Research &amp; Engineering Experience</h2>
+<div class="hd"><b>Summer Intern, Bioinspiration Lab (FathomNet)</b><i>Jun – Aug 2026</i></div>
+<div class="sub">Monterey Bay Aquarium Research Institute (MBARI), Moss Landing, CA</div>
+<ul>
+<li>Extended FathomNet&#x27;s annotation data model, REST API and Python client from bounding boxes to points and COCO RLE segmentation masks, including a Java port of the pycocotools RLE codec (17 round-trip tests) and COCO / YOLO / Pascal VOC export with per-record licenses.</li>
+<li>Converted existing bounding boxes into graded segmentation masks across the database, 1.17 million masks with SAM 2.1, on a crash-safe multi-GPU work queue.</li>
+<li>Graded every mask instead of accepting it: predicted-IoU and stability scores, accept / review / reject tiers, and an explicit deferred count so the accept rate could not be inflated.</li>
+<li>Designed a 10-migration SQL Server schema evolution so several contributors&#x27; geometries attach to one animal while license and review state stay per contribution; wrote the intern paper on contribution-level licensing.</li>
+<li>Built a dataset planning tool reporting, for any proposed training slice, where every annotation is dropped, which concepts are trainable, and train/test leakage under four split keys.</li>
+</ul>
+<div class="hd"><b>Researcher, Ocean Predator Ecology Lab, CSUMB</b><i>Spring 2023 – Present</i></div>
+<div class="sub">Mentor: Dr. Salvador Jorgensen</div>
+<ul>
+<li>Built computer vision pipelines for white shark detection, pose and automated morphometrics across 4,850 archival videos (661 GB, 2012–2025, 4 sites). The 16-point pose model reaches 92.5% PCK@0.1 on a locked test of 23 sharks, with a SQLite backend structured around Darwin Core.</li>
+<li>Built SharkScarAnnotator, a live multi-annotator platform with consensus scoring, inter-annotator agreement and an active-learning, human-in-the-loop queue for pose, segmentation and 3D tasks.</li>
+<li>Processing accelerometer and magnetometer tags with dorsal-camera video to link movement signatures to observed behavior; OpenFOAM CFD of fin-mounted acoustic tags to reduce drag.</li>
+<li>Taught an AI for Ecology lesson series for the lab&#x27;s undergraduates.</li>
+</ul>
+<div class="hd"><b>Lead Developer, anchor: Biologging Trajectory &amp; Behavior Classification</b><i>May – Aug 2026</i></div>
+<div class="sub">Jorgensen Lab, CSUMB · co-developed with D. Moran</div>
+<ul>
+<li>Validated biologger kinematics against optical ground truth (DeepLabCut / SLEAP) across four species, with drone and aquarium speed calibration and multi-tag runs scored by Cohen&#x27;s kappa.</li>
+<li>Rebuilt classifier evaluation as subject-level leave-one-out, removing leakage of individual-animal signal; particle filter and FFBS smoother correct dead-reckoning drift with GPS and acoustic fixes.</li>
+</ul>
+<div class="hd"><b>Research Assistant, Jue Lab, CSUMB</b><i>Spring 2025 – Present</i></div>
+<div class="sub">Mentor: Dr. Nathaniel Jue</div>
+<ul>
+<li>Built an 11-stage analysis pipeline for TECAN plate reader data (92 bacterial strains, 6 groups) assessing pesticide bioremediation: Gompertz and Haldane kinetics, Bayesian hierarchical models, and a curve-quality classifier that is 87.6% correct on a 1,139-curve synthetic benchmark.</li>
+</ul>
+<div class="hd"><b>Lead Technician, Aquaculture Lab, Moss Landing Marine Laboratories</b><i>Spring 2024 – Present</i></div>
+<div class="sub">Mentor: Dr. Luke Gardner</div>
+<ul>
+<li>Independently designing and running two purple sea urchin aquaculture experiments (stocking density, finishing-feed roe enhancement) from hypothesis to manuscript; texture profile analysis of gonad quality in support of kelp forest restoration.</li>
+</ul>
+<h2>Selected Projects</h2>
+<div class="hd"><b>VHF Wildlife Tag Detection and Relay Stations</b><i>2024 – Present</i></div>
+<ul>
+<li>Raspberry Pi 5, RTL-SDR and NB-IoT receivers with matched-filter pulse detection and cellular relay to a central dashboard; in simulated noise the 2026 detector confirms tags 27 dB fainter than the first version. Deployed in the Galápagos and on the California coast, and taught local teams to build, site and repair their own.</li>
+</ul>
+<div class="hd"><b>Individual Re-Identification Across Species</b><i>2025 – Present</i></div>
+<ul>
+<li>One SAM 2 + metric-learning re-ID approach across animals. Harbor porpoise by dorsal fin (198 individuals, 2,393 sightings): 30.5% rank-1 / 57.4% rank-5 on an unbiased temporal split. Broadnose sevengill by spot pattern (1,099 images, 51 individuals), with OSEA.</li>
+</ul>
+<div class="hd"><b>HABHub: Harmful Algal Bloom Forecasting</b><i>1st Place, NOAA SatHack 2025</i></div>
+<ul>
+<li>Real-time HAB monitoring for Monterey Bay combining NOAA VIIRS satellite data (ERDDAP), NDBC buoys and CalHABMAP toxin records, built by a team of four; 47-feature XGBoost model, grower and public-safety dashboards, automated alerts.</li>
+</ul>
+<div class="hd"><b>FathomNet 2026 Kaggle Competition: positive-unlabeled deep-sea object detection</b><i>10th of 100</i></div>
+<h2>Publications &amp; Presentations</h2>
+<ul>
+<li>Sambold, D. Contribution-level licensing for the FathomNet Database. MBARI Summer Intern Papers, 2026.</li>
+<li>Sambold, D., &amp; Gardner, L. Effects of stocking density on gonad development and survival in purple sea urchin aquaculture. <em>In prep.</em></li>
+<li>Sambold, D., &amp; Gardner, L. Finishing feed applications for purple urchin roe enhancement. <em>In prep.</em></li>
+<li>Sambold, D., Gupta, I., &amp; Jorgensen, S. Assessing shark body condition. Posters, NEPSS (Mar 2026) and Western Society of Naturalists (Nov 2025).</li>
+<li>Sambold, D. HAB Hub: satellite, buoy and toxin data for real-time HAB monitoring. ESIP, Jan 2026.</li>
+<li>Sambold, D., &amp; Gardner, L. Optimizing urchin aquaculture. Aquaculture America, Feb 2026.</li>
+<li>Sambold, D., &amp; Jorgensen, S. Classifying white shark behaviors from sensor packages. UROC Summer Symposium, 2025. Also: &quot;From Fins to Frames,&quot; UROC Spring Showcase, 2025.</li>
+</ul>
+<h2>Skills</h2>
+<div class="sk"><b>Languages</b><span>Python, R, SQL, Java, JavaScript/TypeScript, MATLAB, Bash</span></div>
+<div class="sk"><b>ML &amp; vision</b><span>PyTorch, YOLO detection and pose, SAM 2 / SAM 3, DINOv2, ArcFace metric learning, XGBoost, active learning, leakage-aware validation, ONNX</span></div>
+<div class="sk"><b>Data &amp; systems</b><span>SQL Server, PostgreSQL, SQLite, REST APIs (Flask, FastAPI, Quarkus), Docker, AWS (EC2, S3, SageMaker)</span></div>
+<div class="sk"><b>Standards</b><span>COCO, YOLO, Pascal VOC, Darwin Core, CF NetCDF, Movebank, GeoTIFF, GeoJSON</span></div>
+<div class="sk"><b>Ocean data</b><span>NOAA VIIRS / ERDDAP, NDBC buoys, GIS, biologging tags, VHF telemetry, BRUVs</span></div>
+<div class="sk"><b>Statistics</b><span>GAMs, Bayesian hierarchical models, Gaussian processes, bootstrap, particle filtering</span></div>
+<h2>Field Experience &amp; Certifications</h2>
+<ul>
+<li><b>AAUS Scientific Diver</b> (CSUMB, 2024): project on temperature and kelp forest health at San Carlos Beach. <b>NAUI Divemaster</b>, 143 logged dives. <b>MOTC Vessel Operator</b>. CITI Responsible Conduct of Research.</li>
+<li><b>Research &amp; Diver Development Program, South Africa</b> (Jul – Aug 2024): nudibranch surveys, BRUV deployments, quadrat counts, microplastic sampling, vessel operations.</li>
+</ul>
+<h2>Leadership &amp; Outreach</h2>
+<div class="hd"><b>Founder, TerraMesh (nonprofit project)</b><i>2026 – Present</i></div>
+<div class="sub">&quot;Every survey is a digital twinstant&quot;: a phone walk becomes a permanent, comparable record of what was alive and what was there</div>
+<ul>
+<li>Native iPhone app (SwiftUI, ARKit, Core ML, LiDAR) with eight survey missions, including biodiversity, geology, oceanographic, intertidal photogrammetry, and guided capture for sevengill and leopard shark re-identification; live guidance suggests species for human review and places every observation in a 3D map.</li>
+<li>Photogrammetry and SAM 3 pipeline that turns survey walks into textured 3D digital twins of a site, so the same place can be compared across visits.</li>
+<li>Records database filing every survey on a worldwide H3 grid and exporting Darwin Core Archives for GBIF, with sensitive-species location protection and quality grading.</li>
+<li>Classroom mode: teachers create classes, student groups adopt a plot for the school year, and only a coarse location leaves the phone.</li>
+<li><b>Educational Aide, Elkhorn Slough Foundation</b> (2024 – 2025): environmental education for grades 4–10; habitat restoration.</li>
+<li><b>Trail Committee Chair, Advocates for Nisene Marks State Park</b> (2024 – 2025): hazard assessments with 30+ volunteers; GIS stewardship mapping.</li>
+</ul>
+
+</body></html>

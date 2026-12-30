@@ -2,7 +2,7 @@
 """Build the .docx CV and the resume block in index.html from one content source.
 
 The live PDF is NOT built here. It is a separate two-page layout rendered from
-its own HTML outside this repo, and its text differs from SECTIONS below. The
+tools/cv/cv.html, and its text differs from SECTIONS below. The
 fpdf version is kept behind --pdf, because it overwrites that file.
 
 Content is merged from the AIS resume (Aug 2026) into the academic CV that the
@@ -111,8 +111,8 @@ SECTIONS = [
                     "Extended MBARI's open-source FathomNet Python client to export point and segmentation annotations alongside "
                     "bounding boxes across COCO, YOLO and Pascal VOC, with per-record license propagation and a gate for datasets "
                     "whose terms are unknown.",
-                    "Converted existing bounding-box annotations into graded segmentation masks across the FathomNet database, "
-                    "scaling from a SAM 2 pilot to a full-corpus SAM 3 run. Built the sharded, crash-safe orchestrator: shard by "
+                    "Converted existing bounding-box annotations into 1.17 million graded segmentation masks with SAM 2.1, "
+                    "869,377 of them accepted automatically. Built the sharded, crash-safe orchestrator: shard by "
                     "image, a WAL-mode SQLite manifest as a lock-free work queue with BEGIN IMMEDIATE lease claims so a dead "
                     "worker's shards are reclaimed automatically, temp-and-rename commits so a crash never marks a half-written "
                     "shard complete, and one long-lived worker per GPU with the model loaded once.",
@@ -159,7 +159,7 @@ SECTIONS = [
                     "3D interpretation tasks.",
                     f"Built SharkScarAnnotator, a multi-annotator platform whose {SHARK['annotator_skeleton_points']}-point "
                     f"labeling skeleton feeds the {SHARK['pose_keypoints']}-keypoint pose model, with consensus scoring "
-                    f"weighted by annotator experience and confidence.",
+                    f"that counts agreement per scar and treats \"no scar here\" as a vote.",
                     "Processing accelerometer and magnetometer sensor data alongside dorsal-mounted camera video to correlate "
                     "movement signatures with observed white shark behaviors.",
                     "Performed computational fluid dynamics analysis (OpenFOAM) of acoustic tags mounted to shark dorsal fins, "
@@ -234,9 +234,9 @@ SECTIONS = [
                 "meta": "2024 – Present",
                 "bullets": [
                     f"Raspberry Pi 5, RTL-SDR Blog V4 and SIM7028 NB-IoT receiver with adaptive pulse detection, "
-                    f"auto-calibration and field-tested gain sweep optimization. Measured {RELAY['max_range']} maximum range at "
-                    f"a {RELAY['detection_rate']} detection rate for {RELAY['cost']} in components, against a "
-                    f"{RELAY['commercial_receiver']} commercial receiver, adding autonomous logging and cellular relay.",
+                    f"boot-time gain calibration, autonomous logging and cellular relay. Rewrote the detector in 2026: in "
+                    f"simulated noise it confirms a tag at {RELAY['snr']} signal to noise, {RELAY['gain_db']} fainter "
+                    f"than the first version.",
                 ],
             },
             {

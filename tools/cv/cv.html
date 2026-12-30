@@ -15,10 +15,10 @@ ul{margin:1pt 0 0;padding-left:10pt}li{margin:0 0 1.2pt;break-inside:avoid}.sk{d
 <div class="hd"><b>Summer Intern, Bioinspiration Lab (FathomNet)</b><i>Jun – Aug 2026</i></div>
 <div class="sub">Monterey Bay Aquarium Research Institute (MBARI), Moss Landing, CA</div>
 <ul>
-<li>Extended FathomNet&#x27;s annotation data model, REST API and Python client from bounding boxes to points and COCO RLE segmentation masks, including a Java port of the pycocotools RLE codec (17 round-trip tests) and COCO / YOLO / Pascal VOC export with per-record licenses.</li>
-<li>Converted existing bounding boxes into graded segmentation masks across the database, 1.17 million masks with SAM 2.1, on a crash-safe multi-GPU work queue.</li>
+<li>Prototyped an extension of FathomNet&#x27;s annotation data model, REST API and Python client from bounding boxes to points and COCO RLE segmentation masks, including a Java port of the pycocotools RLE codec (17 round-trip tests) and COCO / YOLO / Pascal VOC export with per-record licenses.</li>
+<li>Converted existing bounding boxes into graded segmentation masks, 1.17 million with SAM 2.1 and then a full SAM 3 run, on a crash-safe multi-GPU work queue.</li>
 <li>Graded every mask instead of accepting it: predicted-IoU and stability scores, accept / review / reject tiers, and an explicit deferred count so the accept rate could not be inflated.</li>
-<li>Designed a 10-migration SQL Server schema evolution so several contributors&#x27; geometries attach to one animal while license and review state stay per contribution; wrote the intern paper on contribution-level licensing.</li>
+<li>Designed and prototyped a SQL Server schema evolution so several contributors&#x27; geometries attach to one animal while license and review state stay per contribution; wrote the intern paper on contribution-level licensing.</li>
 <li>Built a dataset planning tool reporting, for any proposed training slice, where every annotation is dropped, which concepts are trainable, and train/test leakage under four split keys.</li>
 </ul>
 <div class="hd"><b>Researcher, Ocean Predator Ecology Lab, CSUMB</b><i>Spring 2023 – Present</i></div>
@@ -35,20 +35,20 @@ ul{margin:1pt 0 0;padding-left:10pt}li{margin:0 0 1.2pt;break-inside:avoid}.sk{d
 <li>Validated biologger kinematics against optical ground truth (DeepLabCut / SLEAP) across four species, with drone and aquarium speed calibration and multi-tag runs scored by Cohen&#x27;s kappa.</li>
 <li>Rebuilt classifier evaluation as subject-level leave-one-out, removing leakage of individual-animal signal; particle filter and FFBS smoother correct dead-reckoning drift with GPS and acoustic fixes.</li>
 </ul>
-<div class="hd"><b>Research Assistant, Jue Lab, CSUMB</b><i>Spring 2025 – Present</i></div>
+<div class="hd"><b>Research Assistant, Jue Lab, CSUMB</b><i>Spring 2025 – Spring 2026</i></div>
 <div class="sub">Mentor: Dr. Nathaniel Jue</div>
 <ul>
-<li>Built an 11-stage analysis pipeline for TECAN plate reader data (92 bacterial strains, 6 groups) assessing pesticide bioremediation: Gompertz and Haldane kinetics, Bayesian hierarchical models, and a curve-quality classifier that is 87.6% correct on a 1,139-curve synthetic benchmark.</li>
+<li>Built an 11-stage analysis pipeline for TECAN plate reader data (92 bacterial strains, 6 groups) assessing pesticide bioremediation: Gompertz and Haldane kinetics, Bayesian hierarchical models, and a curve grader that is 87.6% correct on the 960 decidable curves of a 1,139-curve synthetic benchmark.</li>
 </ul>
-<div class="hd"><b>Lead Technician, Aquaculture Lab, Moss Landing Marine Laboratories</b><i>Spring 2024 – Present</i></div>
+<div class="hd"><b>Lead Technician, Aquaculture Lab, Moss Landing Marine Laboratories</b><i>Spring 2024 – Spring 2026</i></div>
 <div class="sub">Mentor: Dr. Luke Gardner</div>
 <ul>
-<li>Independently designing and running two purple sea urchin aquaculture experiments (stocking density, finishing-feed roe enhancement) from hypothesis to manuscript; texture profile analysis of gonad quality in support of kelp forest restoration.</li>
+<li>Independently designed and ran two purple sea urchin aquaculture experiments (stocking density, finishing-feed roe enhancement) from hypothesis to manuscript; texture profile analysis of gonad quality in support of kelp forest restoration.</li>
 </ul>
 <h2>Selected Projects</h2>
 <div class="hd"><b>VHF Wildlife Tag Detection and Relay Stations</b><i>2024 – Present</i></div>
 <ul>
-<li>Raspberry Pi 5, RTL-SDR and NB-IoT receivers with matched-filter pulse detection and cellular relay to a central dashboard; in simulated noise the 2026 detector confirms tags 27 dB fainter than the first version. Deployed in the Galápagos and on the California coast, and taught local teams to build, site and repair their own.</li>
+<li>Low-cost Raspberry Pi 5, RTL-SDR and NB-IoT receivers (about $130 in core electronics) with matched-filter pulse detection and cellular relay to a central dashboard; in simulated noise the 2026 detector confirms tags 27 dB fainter than the first version. Deployed in the Galápagos and on the California coast, and taught local teams to build, site and repair their own.</li>
 </ul>
 <div class="hd"><b>Individual Re-Identification Across Species</b><i>2025 – Present</i></div>
 <ul>
@@ -85,10 +85,10 @@ ul{margin:1pt 0 0;padding-left:10pt}li{margin:0 0 1.2pt;break-inside:avoid}.sk{d
 <div class="hd"><b>Founder, TerraMesh (nonprofit project)</b><i>2026 – Present</i></div>
 <div class="sub">&quot;Every survey is a digital twinstant&quot;: a phone walk becomes a permanent, comparable record of what was alive and what was there</div>
 <ul>
-<li>Native iPhone app (SwiftUI, ARKit, Core ML, LiDAR) with eight survey missions, including biodiversity, geology, oceanographic, intertidal photogrammetry, and guided capture for sevengill and leopard shark re-identification; live guidance suggests species for human review and places every observation in a 3D map.</li>
-<li>Photogrammetry and SAM 3 pipeline that turns survey walks into textured 3D digital twins of a site, so the same place can be compared across visits.</li>
+<li>Native iPhone app (SwiftUI, ARKit, Core ML, LiDAR) with four survey missions: biodiversity, geology, ocean and sky. Every observation is placed in a 3D map. New features stay switched off until a field test proves them.</li>
+<li>Photogrammetry and SAM 3 pipeline built to turn survey walks into textured 3D digital twins of a site, so the same place can be compared across visits.</li>
 <li>Records database filing every survey on a worldwide H3 grid and exporting Darwin Core Archives for GBIF, with sensitive-species location protection and quality grading.</li>
-<li>Classroom mode: teachers create classes, student groups adopt a plot for the school year, and only a coarse location leaves the phone.</li>
+<li>Classroom mode, in development: teachers create classes, student groups adopt a plot for the school year, and only a coarse location leaves the phone.</li>
 <li><b>Educational Aide, Elkhorn Slough Foundation</b> (2024 – 2025): environmental education for grades 4–10; habitat restoration.</li>
 <li><b>Trail Committee Chair, Advocates for Nisene Marks State Park</b> (2024 – 2025): hazard assessments with 30+ volunteers; GIS stewardship mapping.</li>
 </ul>

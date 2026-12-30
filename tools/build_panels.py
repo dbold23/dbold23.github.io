@@ -123,7 +123,7 @@ PANELS = [
         'title': 'White Shark Ecology &amp; Telemetry',
         'byline': 'Mentor: Dr. Salvador Jorgensen',
         'dateline': 'Spring 2023 – Present &middot; Monterey Bay, California',
-        'abstract': f'An archive running {SHARK["corpus_years"]}, a population of individually recognizable white sharks, and one question underneath all of it: how much of an animal’s health can you read off its body? This work turns that footage into measurements, and runs the fieldwork that keeps producing more of it.',
+        'abstract': f'An archive running {SHARK["corpus_years"]}, a population of individually recognizable white sharks, and one question underneath all of it: how much of an animal’s health can you read off its body? This work is learning to turn that footage into measurements, and runs the fieldwork that keeps producing more of it.',
         'sections': [
             {
                 'title': 'Background',
@@ -131,7 +131,7 @@ PANELS = [
                          'Do bite and boat-strike injuries heal at rates that say something about individual condition?',
                          'What are sharks doing when no one is watching, and can sensors tell us?'],
                 'figure': (video('shark-pose-vitpose', 'Automated keypoint tracking on a swimming white shark'),
-                           f'Automated keypoint tracking turns {SHARK["videos"]} archival videos into measurable landmarks.'
+                           f'Automated keypoint tracking, built to turn an archive of {SHARK["videos"]} videos into measurable landmarks.'
                            + POSE_CLIP_NOTE),
             },
             {
@@ -144,7 +144,7 @@ PANELS = [
             },
             {
                 'title': 'Results to date',
-                'body': [f'A {SHARK["pose_keypoints"]}-keypoint {SHARK["pose_model"]} model reaching {SHARK["pose_pck"]} {SHARK["pose_pck_label"]} on sharks held out of training, measuring animals from video rather than counting them',
+                'body': [f'A {SHARK["pose_keypoints"]}-keypoint {SHARK["pose_model"]} model reaching {SHARK["pose_pck"]} {SHARK["pose_pck_label"]} on sharks held out of training',
                          f'{SHARK["videos"]} videos, {SHARK["corpus_size"]}, spanning {SHARK["corpus_years"]} across {SHARK["sites"]}',
                          'Multi-year photo-ID series tracking injury healing rates in known individuals',
                          'Dorsal-camera footage and sensor records paired for behavior work, reconstructed in <em>anchor</em>',
@@ -183,13 +183,13 @@ PANELS = [
         'title': 'FathomNet',
         'byline': 'Summer Intern, Bioinspiration Lab',
         'dateline': 'June – August 2026 &middot; Moss Landing, California',
-        'abstract': 'FathomNet is the open image database the deep-sea machine learning community trains on. When I arrived it could only store bounding boxes, so a decade of ROV imagery could say where an animal was but never what shape it was. Over one summer I extended it end to end to hold points and segmentation masks, then ran SAM 2.1 over the existing boxes to make 1.17 million masks. Every mask is graded rather than accepted, with rejects held back under an explicit deferred count so the accept rate cannot be quietly inflated.',
+        'abstract': 'FathomNet is the open image database the deep-sea machine learning community trains on. It stores bounding boxes, which say where an animal is but not what shape it is. Over one summer I built a working prototype that lets it hold points and segmentation masks, then turned existing boxes into masks, first with SAM 2.1 and then in a full run with SAM 3. Every mask is graded rather than accepted, with rejects held back under an explicit deferred count so the accept rate cannot be quietly inflated.',
         'sections': [
             {
                 'title': 'What came out of it',
-                'body': [f'Annotation geometry went from boxes only to points and COCO compressed-RLE masks, across the data model, the REST API and the Python client',
-                         f'The RLE codec was ported to Java under {FATHOMNET["rle_tests"]} round-trip tests, so masks from SAM or any COCO tool survive the trip byte for byte with no new server dependency',
-                         f'{FATHOMNET["mask_model"]} turned existing boxes into {FATHOMNET["masks"]} graded masks, {FATHOMNET["auto_accepted"]} of them accepted automatically',
+                'body': [f'The prototype takes annotation geometry from boxes only to points and COCO compressed-RLE masks, across the data model, the REST API and the Python client',
+                         f'The RLE codec is ported to Java under {FATHOMNET["rle_tests"]} round-trip tests, so masks from SAM or any COCO tool survive the trip byte for byte with no new server dependency',
+                         f'{FATHOMNET["mask_model"]} turned existing boxes into {FATHOMNET["masks"]} graded masks, {FATHOMNET["auto_accepted"]} of them accepted automatically, followed by a full run with {FATHOMNET["full_run"]}',
                          f'Every mask is scored and tiered into {FATHOMNET["grading_tiers"]}, with rejects held under an explicit deferred count so the accept rate cannot be quietly inflated',
                          f'Exports carry the new geometry across {FATHOMNET["export_formats"]} with per-record license propagation'],
                 'figure': (img('assets/panels/fathomnet-masks.avif',
@@ -401,9 +401,9 @@ PANELS = [
             ('Sites', f'{RELAY["sites"]}'),
             ('Listens for', 'VHF wildlife tags, 151 MHz'),
             ('Detector', f'Confirms a tag at {RELAY["snr"]} in simulated noise, {RELAY["gain_db"]} fainter than the first version'),
-            ('Longest unattended run', '42 days, Elkhorn Slough'),
+            ('Core electronics', f'{RELAY["core_cost"]} for the Raspberry Pi, radio and cellular board, before antenna, power and case'),
         ],
-        'abstract': f'An open {RELAY["band"]} receiver that listens for radio-tagged animals without anyone standing there with an antenna. I designed and built the stations and their detector, deployed them in the Galápagos and California, and taught local teams to build and repair their own. In 2026 I rewrote the detector: in simulated noise it confirms tags {RELAY["gain_db"]} fainter than the first version.',
+        'abstract': f'A low-cost, open {RELAY["band"]} receiver that listens for radio-tagged animals without anyone standing there with an antenna. I designed and built the stations and their detector, deployed them in the Galápagos and California, and taught local teams to build and repair their own. In 2026 I rewrote the detector: in simulated noise it confirms tags {RELAY["gain_db"]} fainter than the first version.',
         'sections': [
             {
                 'title': 'What the station is',

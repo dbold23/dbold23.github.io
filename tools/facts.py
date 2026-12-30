@@ -75,8 +75,10 @@ REID = {
 RELAY = {
     # Synthetic noise, ten seeds per point: the old detector confirms a tag at +9 dB, the new
     # chain at -18 dB (10 of 10). -21 dB was 1 of 10, so do not quote it. The old
-    # "1,700 ft at 62%" came from eight tests with the previous detector, and no parts list
-    # backs "under $100": neither is on the site any more.
+    # "1,700 ft at 62%" came from eight tests with the previous detector and is off the site.
+    # Core electronics, Dec 2026: Pi 5 2GB $77.50 + RTL-SDR V4L $37.95 + SIM7028 HAT $16-18
+    # = about $131-134. The lab order list gives 50 + 40 + 40 = $130. "Under $100" is wrong.
+    'core_cost': 'about $130',
     'snr': '−18 dB',
     'gain_db': '27 dB',
     'antenna': 'Yagi directional',
@@ -110,7 +112,7 @@ JUE = {
     'validation_curves': '1,139',
     'decidable_curves': '960',
     'validation_accuracy': '87.6%',
-    'manual_agreement': '83 of 85',
+    'manual_agreement': '74 of 85',
 }
 
 # --------------------------------------------------------------- habhub -----
@@ -118,7 +120,7 @@ JUE = {
 HABHUB = {
     'features': '47',
     'apis': '3 custom REST APIs',
-    'dashboards': 'dual dashboards, one for growers and one for public safety',
+    'dashboards': 'dashboards for growers and public safety',
     'award': '1st Place, NOAA SatHack 2025',
     'award_date': 'October 2025',
     # A talk about HABHub cannot predate the hackathon that produced it
@@ -132,8 +134,10 @@ FATHOMNET = {
     'rle_tests': '17',
     'export_formats': 'COCO, YOLO and Pascal VOC',
     'grading_tiers': 'accept, review and reject',
-    # The recorded mask run is SAM 2.1. No SAM 3 run is on record.
+    # The counts are from the SAM 2.1 run. The full SAM 3 run is Dan's word (Dec 2026);
+    # its own mask count is not on record here, so do not attach these counts to it.
     'mask_model': 'SAM 2.1',
+    'full_run': 'SAM 3',
     'masks': '1.17 million',
     'auto_accepted': '869,377',
 }

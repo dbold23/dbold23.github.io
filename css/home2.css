@@ -987,7 +987,8 @@ body:has(.home2.to-tech.leaving) { background: #000; }
 .ev-chip.active { background: var(--ocean-light, #3d9dd9); border-color: transparent; color: #fff; }
 .ev-clip { text-transform: capitalize; font-size: 0.7rem; color: rgba(255,255,255,0.6); }
 .ev-clip.active { color: #fff; border-color: var(--ocean-light, #3d9dd9); background: rgba(61,157,217,0.18); }
-.ev-more { border-style: dashed; text-transform: none; }
+.ev-clips a.ev-inside { padding: 0.32rem 0.8rem; border-radius: 999px; background: #fff; border-color: #fff; color: #071a2e; font-weight: 600; text-decoration: none; text-transform: none; }
+.ev-clips a.ev-inside:hover { background: #d8f0ff; color: #071a2e; }
 .ev-note { margin-top: 0.7rem; font-size: 0.8rem; line-height: 1.55; color: rgba(255,255,255,0.6); }
 @media (prefers-reduced-motion: reduce) { .ev-next span { animation: none; } }
 

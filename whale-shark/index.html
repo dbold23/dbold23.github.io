@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Whale shark in 3D | Daniel Sambold</title>
+<meta name="description" content="A 3D whale shark you can turn, take apart and watch swim, built from photos and published anatomy.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;height:100dvh;background:#0b4d73;color:#f2f8fa;font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+#v{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:linear-gradient(#3f9cc0,#14648f 45%,#07324f)}
+h1{position:fixed;left:20px;top:14px;margin:0;font-size:32px;line-height:1.05;font-weight:700;pointer-events:none}
+#n{position:fixed;left:20px;top:54px;margin:0;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;background:#07263bcc}
+div{display:flex;flex-wrap:wrap;gap:4px}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:#f2f8fa;cursor:pointer}
+#p{position:fixed;right:12px;top:12px;width:232px;max-height:calc(100dvh - 150px);overflow:auto;background:#07263be0;border-radius:10px;padding:4px 12px}
+summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer;list-style:none}summary::after{content:'';margin-left:auto;border:6px solid transparent;border-top-color:#f2f8fa;transform:translateY(3px)}details[open] summary::after{transform:translateY(-3px) rotate(180deg)}
+#p label{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}#p input{flex:none;width:20px;height:20px;accent-color:#ffd27a;margin:0}
+#p select{font:600 15px Figtree,system-ui,sans-serif;margin-left:auto;min-height:32px;background:#f2f8fa;color:#07324f;border:0;border-radius:6px;padding:0 6px}
+#k{position:fixed;left:20px;top:92px;width:min(320px,calc(100vw - 40px));background:#07263be8;border-radius:10px;padding:12px 14px;display:block}#k[hidden],#lg[hidden]{display:none}
+#k b{font-size:18px;display:block;padding-right:36px;line-height:1.25}#k p{margin:6px 0 0;font-size:15px}#k .e{display:inline-block;margin-top:8px;padding:2px 9px;border-radius:99px;color:#07263b;font-weight:600;font-size:14px}
+#k button{position:absolute;right:4px;top:2px;padding:0 12px;font-size:20px}
+#p #sr{width:100%;height:36px}#p #sr[hidden]{display:none}#lg{padding:6px 0 10px;font-size:14px;display:block}#lg i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,hsl(216 75% 60%),hsl(170 75% 55%),hsl(110 75% 55%),hsl(36 90% 55%))}#lg span{display:flex;justify-content:space-between}#lg em{font-style:normal;display:flex;align-items:center;gap:8px}#lg em::before{content:'';width:20px;height:8px;border-radius:4px;background:#c02a35}
+button:hover{background:#ffffff1f}button[aria-pressed=true]{background:#f2f8fa;color:#07324f}button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+@media(max-width:700px){#p{width:190px;top:8px;right:8px}#k{top:auto;bottom:215px;left:12px}h1{font-size:24px;left:12px}#n{left:12px;top:42px;font-size:14px;max-width:46vw}}@media(max-width:480px){nav{padding:8px 4px 12px;gap:4px}button{padding:0 10px}}
+#bk{position:fixed;left:20px;top:80px;color:#ffd27a;font-weight:600;text-decoration:none;min-height:44px;display:flex;align-items:center}#bk::before{content:'\2190';margin-right:6px}
+#k{top:128px}#ab{position:fixed;left:20px;bottom:150px;width:min(330px,calc(100vw - 40px));background:#07263be0;border-radius:10px;padding:0 12px}#ab:not([open]){width:110px}#ab p{margin:0 0 12px;font-size:14px}
+@media(max-width:700px){#bk{left:12px;top:66px}#ab{left:12px;bottom:auto;top:112px;max-width:170px}#ab[open]{max-width:none;z-index:2}}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/"}}</script>
+</head><body>
+<canvas id="v" aria-label="3D whale shark"></canvas>
+<h1>Whale shark</h1><p id="n" role="status">Loading the model</p>
+<a id="bk" href="../">Daniel Sambold</a>
+<details id="ab"><summary>About</summary><p>Built from an AI-generated mesh reshaped and rigged against photos and published measurements. The bones, organs and muscles were added from anatomy papers. Tap any part for its evidence. Some parts are estimates, and the spots are not a real animal's.</p></details>
+<details id="p"><summary>Layers</summary>
+<label>Skin<select id="sk"><option value="solid">Solid</option><option value="clear">Clear</option><option value="off">Off</option></select></label>
+<span id="ly"></span>
+<label>Slice<select id="sl"><option value="">Off</option><option value="side">From the side</option><option value="top">From above</option><option value="front">From the front</option></select></label>
+<input type="range" id="sr" aria-label="Slice position" min="0" max="1" step=".002" hidden>
+<div id="lg" hidden>Fiber angle to the body<i></i><span><span>0°</span><span>33°</span></span><em>Red muscle, lengthwise</em></div></details>
+<section id="k" hidden aria-live="polite"><b></b><button aria-label="Close">×</button><span class="e"></span><p></p></section>
+<nav>
+<div role="group" aria-label="What to show" id="gp"><button data-p="skin" aria-pressed="true">Outside</button><button data-p="muscle">Muscles</button><button data-p="fiber">Fiber direction</button><button data-p="organs">Organs</button><button data-p="skeleton">Skeleton</button><button data-p="clear">See through</button></div>
+<div role="group" aria-label="Motion" id="gc"><button data-c="Cruise" aria-pressed="true">Swim</button><button data-c="Feeding">Feed</button><button data-c="Turn">Turn</button><button data-c="MouthOpen">Mouth open</button><button data-c="">Still</button></div>
+<div role="group" aria-label="View" id="gv"><button data-v="q">Angle</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button data-v="under">Under</button><button data-v="head">Head</button></div>
+</nav>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/GLTFLoader.min.js';
+const $=i=>document.getElementById(i),note=$('n'),cv=$('v');
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+// light scatters under water, so shadows are soft and never fully dark
+T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap([^;]*)\) : 1\.0;/,'directLight.color *= ( directLight.visible && receiveShadow ) ? mix( .4, 1., getShadow( directionalShadowMap$1) ) : 1.0;');
+const S=new T.Scene(),C=new T.PerspectiveCamera(30,1,.02,50),O=new OrbitControls(C,cv);O.enableDamping=true;O.minDistance=.12;O.maxDistance=9;
+R.localClippingEnabled=true;
+S.fog=new T.Fog(0x2a7fa6,7,24);
+S.add(new T.HemisphereLight(0xe0f3ff,0x6c93a6,2.5));const sun=new T.DirectionalLight(0xffffff,1.5);sun.position.set(1.2,4,1.2);S.add(sun);
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.012;sun.shadow.radius=9;
+Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:1.5,bottom:-1.5,near:1,far:8});
+const lamp=new T.DirectionalLight(0xf2f8ff,1.2);C.add(lamp);S.add(C);lamp.position.set(0,.3,1);C.add(lamp.target);lamp.target.position.set(0,0,-1);
+// head is +z, up is +y
+const V={q:[1.95,.65,2.2],side:[3.3,.1,0],top:[.001,3.3,0],front:[0,.03,2.05],under:[.001,-3.3,0],head:[.95,.25,2.0]};
+let cur='q';
+function view(k){cur=k;const p=new T.Vector3(...V[k]),t=new T.Vector3(0,0,k=='head'||k=='front'?.6:0),a=innerWidth/innerHeight;
+ if(k!='head'&&k!='front'&&a<1.5)p.multiplyScalar(1.5/a);
+ if((k=='head'||k=='front')&&a<1)p.sub(t).multiplyScalar(1.5).add(t);
+ C.up.set(0,1,0);O.target.copy(t);C.position.copy(p);
+ if(k=='top'||k=='under')C.position.x=.001;O.update()}
+const M={},mix={};let model='new',clip='Cruise',acts={};
+async function load(k,f){const r=await fetch(f);if(!r.ok)throw Error(r.status);const g=await new GLTFLoader().parseAsync(await r.arrayBuffer(),'');g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;for(const x of['map','normalMap','roughnessMap'])if(o.material[x])o.material[x].anisotropy=8;o.material.metalness=0;o.material.metalnessMap=null}});
+ M[k]=g.scene;S.add(g.scene);g.scene.visible=k==model;if(g.animations.length){mix[k]=new T.AnimationMixer(g.scene);for(const a of g.animations)acts[a.name]=mix[k].clipAction(a);play(clip)}return g}
+function play(c){clip=c;for(const n in acts){if(n==c)acts[n].reset().setEffectiveWeight(1).fadeIn(.4).play();else if(c)acts[n].fadeOut(.4);else acts[n].stop()}}
+const press=(g,b)=>{for(const x of g.querySelectorAll('button'))x.setAttribute('aria-pressed',x==b)};
+const text=()=>note.textContent=!parts.length?'Loading the inside':want=='skin'&&skin=='solid'?'Pick a layer to see inside':'Tap a part to see what it is';
+// ---- inside parts
+const L=[['ml','Muscles, left side'],['mr','Muscles, right side'],['mh','Head, throat and fin muscles'],['fibers','Fiber direction'],['skeleton','Skeleton'],['liver','Liver'],['organs','Other organs and heart'],['lining','Linings and membranes'],['gills','Mouth, gills and filter pads'],['vessels','Blood vessels'],['nerves','Brain and nerves']];
+const PRE={skin:['solid'],muscle:['off','ml','mr','mh','skeleton','gills'],fiber:['off','fibers','mh','skeleton'],organs:['off','skeleton','liver','organs','gills','vessels','nerves'],skeleton:['off','skeleton'],clear:['clear','skeleton','liver','organs','gills','vessels','nerves']};
+const G={},parts=[];let skin='solid',skinMats=[],want='skin',sel=null;
+$('ly').innerHTML=L.map(([k,t])=>`<label><input type="checkbox" data-l="${k}" disabled>${t}</label>`).join('');
+const boxes=[...$('ly').querySelectorAll('input')],box=Object.fromEntries(boxes.map(b=>[b.dataset.l,b]));
+const EV={measured:['Measured on whale sharks','#9be7a8'],mixed:['Part whale shark, part other sharks','#ffe08a'],related:['From other sharks','#ffb98a'],inferred:['Estimated','#e3c4f5']};
+const layer=p=>p.g=='muscle'?(p.n.endsWith(', left')?'ml':p.n.endsWith(', right')?'mr':'mh'):p.n=='Liver'?'liver':p.sh?'lining':p.g;
+function show(){const old=model=='old';for(const m of skinMats){const c=skin=='clear';if(m.transparent!=c){m.transparent=c;m.needsUpdate=true}m.opacity=c?.2:1;m.depthWrite=!c;m.side0=T.FrontSide;if(!sl&&m.side!=m.side0){m.side=m.side0;m.needsUpdate=true}}
+ for(const o of skinMesh){o.visible=skin!='off';if(o.back)o.back.visible=skin=='solid'&&!sl;o.castShadow=skin=='solid';o.renderOrder=skin=='clear'?5:0}
+ for(const p of parts){p.o.visible=box[p.l].checked||skin=='solid'&&p.mo;if(p.nc)p.o.geometry.setDrawRange(0,skin=='solid'?p.nc*3:Infinity)}$('lg').hidden=!box.fibers.checked;$('sk').value=skin;for(const k in M)M[k].visible=k==model;
+ if(sel&&!sel.o.visible)pick(null);text()}
+const skinMesh=[],backs=[];
+// ---- slice: hide everything on the near side of a plane, and paint what the cut opens in a flat flesh color
+const plane=new T.Plane(new T.Vector3(-1,0,0),0),SL={side:['x',-.26,.26,.004],top:['y',-.3,.3,.02],front:['z',-.9,.94,.45]};let sl='';
+const all=()=>[...skinMats,...parts.map(p=>p.o.material),...parts.map(p=>p.im),...skinMesh.map(o=>o.im)].filter(Boolean);
+const cutFace=(m,c,k=1)=>{const b=m.onBeforeCompile;m.onBeforeCompile=s=>{b(s);s.uniforms.cutC={value:c};s.uniforms.backL={value:k};s.fragmentShader='uniform vec3 cutC;uniform float backL;\n'+s.fragmentShader.replace('#include <opaque_fragment>','#if NUM_CLIPPING_PLANES>0\n if(!gl_FrontFacing)outgoingLight=cutC;\n#else\n if(!gl_FrontFacing)outgoingLight*=backL;\n#endif\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'cut'+(b.toString().length)};
+function clip3(){for(const o of skinMesh)if(o.back)o.back.visible=skin=='solid'&&!sl;for(const m of all()){if(m.side0==null)m.side0=m.side;m.side=sl?T.DoubleSide:m.side0;m.clippingPlanes=sl?[plane]:null;m.clipShadows=true;m.needsUpdate=true}}
+function slide(){const[a,lo,hi]=SL[sl],d=lo+(hi-lo)*$('sr').value;plane.normal.set(a=='x'?-1:0,a=='y'?-1:0,a=='z'?-1:0);plane.constant=d;if(sl=='front'){C.position.z+=d-O.target.z;O.target.z=d}}
+function slice(k){sl=k;$('sl').value=k;$('sr').hidden=!k;if(k){const[,lo,hi,d]=SL[k];$('sr').value=(d-lo)/(hi-lo);press($('gv'),$('gv').querySelector(`[data-v=${k}]`));view(k);if(k=='front')C.position.z-=innerWidth<innerHeight?.6:.45;slide();if(want=='skin'&&skin=='solid'){press($('gp'),$('gp').querySelector('[data-p=organs]'));preset('organs')}}clip3()}
+function preset(k){want=k;const a=PRE[k];skin=a[0];for(const b of boxes)b.checked=a.includes(b.dataset.l);show()}
+const paint=m=>{m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 mu;varying vec3 vMu;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMu=mu;');
+ s.fragmentShader='varying vec3 vMu;\n'+s.fragmentShader.replace('#include <color_fragment>',`float f=fract(vMu.x),w=fwidth(vMu.x),d=min(f,1.-f);
+ vec3 meat=mix(vec3(.74,.36,.31),vec3(.36,.035,.04),smoothstep(.36,.28,vMu.y))*(.92+.08*cos(6.2832*vMu.x));
+ float sheet=(1.-smoothstep(.05,.09+w,d))*clamp(1.2-w*2.,.25,1.);float hz=1.-smoothstep(.012,.03,abs(vMu.z-1.536));
+ float grain=.94+.06*sin(vMu.z*420.);diffuseColor.rgb=mix(meat*grain,vec3(.88,.8,.7),max(sheet,hz));`)}};
+async function inside(){const[r,d]=await Promise.all([fetch('inside.json'),fetch('inside.bin')]);if(!r.ok||!d.ok)throw Error(r.status+' '+d.status);const J=await r.json();
+ const u=new Uint8Array(await new Response(d.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const sm=skinMesh[0],bi=J.bones.map(n=>sm.skeleton.bones.findIndex(x=>x.name==n)),z=n=>(n>>>1)^-(n&1);
+ J.parts.forEach((p,id)=>{const n=p.v,P=new Float32Array(n*3),q=3*n;for(let a=0;a<3;a++){let c=0;for(let i=0,o=p.p+a*n;i<n;i++){c=(c+z(u[o+i]|u[o+q+i]<<8))&65535;P[i*3+a]=p.lo[a]+c*p.sc}}
+  const m=p.f*3,I=new Uint32Array(m);let c=0;for(let i=0;i<m;i++){let v=u[p.i+i]|u[p.i+m+i]<<8;if(p.w)v|=u[p.i+2*m+i]<<16|u[p.i+3*m+i]<<24;c+=z(v);I[i]=c}
+  const four=(o,f)=>{const A=new Uint8Array(n*4);for(let k=0;k<4;k++)for(let i=0;i<n;i++)A[i*4+k]=f?f[u[o+k*n+i]]:u[o+k*n+i];return A};
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(new T.BufferAttribute(I,1));g.setAttribute('skinIndex',new T.BufferAttribute(four(p.j,bi),4));g.setAttribute('skinWeight',new T.BufferAttribute(four(p.k),4,true));g.computeVertexNormals();
+  const mt=new T.MeshStandardMaterial({color:p.c,roughness:{skeleton:.62,fibers:.7}[p.g]||.42,side:p.sh||p.d2||/pad|lining|valve/i.test(p.n)?T.DoubleSide:T.FrontSide});
+  if(p.vc!=null){const A=new Float32Array(n*3),t=new T.Color;for(let i=0;i<n;i++){t.setRGB(u[p.vc+i]/255,u[p.vc+n+i]/255,u[p.vc+2*n+i]/255,T.SRGBColorSpace);A[i*3]=t.r;A[i*3+1]=t.g;A[i*3+2]=t.b}g.setAttribute('color',new T.BufferAttribute(A,3));mt.vertexColors=true;mt.color.set(0xffffff)}
+  if(p.mu!=null){const S3=new Float32Array(u.buffer,p.mu,n*3),A=new Float32Array(n*3);for(let k=0;k<3;k++)for(let i=0;i<n;i++)A[i*3+k]=S3[k*n+i];g.setAttribute('mu',new T.BufferAttribute(A,3));paint(mt)}
+  if(!p.sh)cutFace(mt,p.mu!=null?new T.Color(.42,.075,.07):new T.Color(p.c).lerp(new T.Color(p.g=='skeleton'?0xffffff:0xffb8a8),.12).multiplyScalar(.8));
+  const o=new T.SkinnedMesh(g,mt);o.frustumCulled=false;o.castShadow=innerWidth>700&&!/fibers|nerves/.test(p.g)&&!/filament|vane/i.test(p.n);o.receiveShadow=true;o.visible=false;sm.parent.add(o);o.position.copy(sm.position);o.quaternion.copy(sm.quaternion);o.scale.copy(sm.scale);o.bind(sm.skeleton,sm.bindMatrix);
+  parts.push({...p,o,id,l:layer(p),mo:/^(Mouth lining|Inner lip|Teeth|Throat lining|Filter pads)/.test(p.n)})});
+ for(const b of boxes)b.disabled=false;preset(want)}
+// ---- tap a part: draw one pixel with every part in its own number
+const rt=new T.WebGLRenderTarget(1,1),px=new Uint8Array(4);
+function hit(x,y){const w=innerWidth,h=innerHeight,keep=[];C.setViewOffset(w,h,x,y,1,1);const sv=skinMesh.map(o=>[o,o.visible]);for(const o of skinMesh)if(skin!='solid')o.visible=false;
+ for(const p of parts)if(p.o.visible){keep.push([p,p.o.material]);p.o.material=p.im||(p.im=new T.MeshBasicMaterial({color:new T.Color((p.id+1)/255,0,0),fog:false,toneMapped:false,side:p.o.material.side,clippingPlanes:sl?[plane]:null}))}
+ for(const o of skinMesh){o.im=o.im||new T.MeshBasicMaterial({color:new T.Color(0,1,0),fog:false,toneMapped:false,side:sl?T.DoubleSide:T.FrontSide,clippingPlanes:sl?[plane]:null});o.km=o.material;o.material=o.im}
+ const f=S.fog,sh=R.shadowMap.enabled;S.fog=null;R.shadowMap.autoUpdate=false;R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(S,C);R.readRenderTargetPixels(rt,0,0,1,1,px);R.setRenderTarget(null);S.fog=f;R.shadowMap.autoUpdate=true;C.clearViewOffset();
+ for(const[p,m]of keep)p.o.material=m;for(const[o,v]of sv){o.visible=v;o.material=o.km}return px[1]>100?null:parts[px[0]-1]||null}
+function pick(p){if(sel)sel.o.material.emissive.setHex(0);sel=p;const k=$('k');k.hidden=!p;if(!p)return;p.o.material.emissive.setHex(0x3a2c08);k.querySelector('b').textContent=p.n;const e=EV[p.e],c=k.querySelector('.e');c.textContent=e[0];c.style.background=e[1];k.querySelector('p').textContent=p.s}
+self.hit=hit;self.parts=parts;self.pick=pick;
+let dn=null;cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);cv.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<6)pick(model=='new'?hit(e.clientX,e.clientY):null)});
+$('k').querySelector('button').onclick=()=>pick(null);
+$('gp').onclick=e=>{const b=e.target.closest('button');if(b){press($('gp'),b);preset(b.dataset.p)}};
+$('ly').onchange=()=>{press($('gp'),null);show()};$('sk').onchange=e=>{skin=e.target.value;press($('gp'),null);show()};
+$('sl').onchange=e=>slice(e.target.value);$('sr').oninput=slide;
+if(innerWidth>900)$('p').open=true;
+$('gc').onclick=e=>{const b=e.target.closest('button');if(b){press($('gc'),b);play(b.dataset.c)}};
+$('gv').onclick=e=>{const b=e.target.closest('button');if(b){press($('gv'),b);view(b.dataset.v)}};
+O.addEventListener('start',()=>press($('gv'),null));
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();view(cur)}
+addEventListener('resize',size);size();press($('gv'),$('gv').children[0]);
+const ck=new T.Clock();self.step=dt=>{for(const k in mix)mix[k].update(dt);O.update();R.render(S,C)};
+R.setAnimationLoop(()=>{if(!self.hold)self.step(Math.min(ck.getDelta(),.1))});
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){clip='';press($('gc'),$('gc').lastElementChild)}
+load('new','../assets/models/elasmo/whale-shark.glb').then(async g=>{g.scene.traverse(o=>{if(o.isMesh&&!o.isBack){skinMesh.push(o);const k=o.clone();k.isBack=true;k.name='';k.castShadow=k.receiveShadow=false;k.material=new T.MeshBasicMaterial({color:0x07090b,side:T.BackSide,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:400});o.back=k;backs.push([o,k]);skinMats.push(o.material);cutFace(o.material,new T.Color(.6,.42,.38),.025)}});for(const[o,k]of backs)o.parent.add(k);text();$('n').textContent='Loading the inside';try{await inside()}catch(e){console.error(e);note.textContent='The inside did not load. Reload to try again.'}self.ready=1}).catch(e=>{note.textContent='The model did not load. Reload to try again.';console.error(e)});
+</script></body></html>

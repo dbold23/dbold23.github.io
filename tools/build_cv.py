@@ -101,18 +101,18 @@ SECTIONS = [
                 "meta": "Jun – Aug 2026",
                 "sub": "Monterey Bay Aquarium Research Institute (MBARI), Moss Landing, CA",
                 "bullets": [
-                    "Designed and prototyped a 10-migration SQL Server schema evolution with rollback scripts, restructuring "
+                    "Designed and prototyped a SQL Server schema evolution with migration and rollback scripts, restructuring "
                     "annotations into an observation → localization → geometry hierarchy so multiple contributors' geometries "
                     "attach to one animal while license, observer and review state stay per contribution.",
-                    "Extended FathomNet's annotation data model and REST API from bounding boxes only to point and COCO "
+                    "Prototyped an extension of FathomNet's annotation data model and REST API from bounding boxes only to point and COCO "
                     "compressed-RLE segmentation geometry across JPA entities, repositories, services and resources, porting "
                     "pycocotools' RLE codec to Java with 17 unit tests so masks from SAM or COCO tooling round-trip byte for byte "
                     "with no new dependency.",
                     "Extended MBARI's open-source FathomNet Python client to export point and segmentation annotations alongside "
                     "bounding boxes across COCO, YOLO and Pascal VOC, with per-record license propagation and a gate for datasets "
                     "whose terms are unknown.",
-                    "Converted existing bounding-box annotations into 1.17 million graded segmentation masks with SAM 2.1, "
-                    "869,377 of them accepted automatically. Built the sharded, crash-safe orchestrator: shard by "
+                    "Converted existing FathomNet bounding boxes into graded segmentation masks, first with SAM 2.1 "
+                    "(1.17 million masks, 869,377 accepted automatically), then in a full run with SAM 3. Built the sharded, crash-safe orchestrator: shard by "
                     "image, a WAL-mode SQLite manifest as a lock-free work queue with BEGIN IMMEDIATE lease claims so a dead "
                     "worker's shards are reclaimed automatically, temp-and-rename commits so a crash never marks a half-written "
                     "shard complete, and one long-lived worker per GPU with the model loaded once.",
@@ -174,11 +174,10 @@ SECTIONS = [
                     f"Built an {JUE['pipeline_stages']}-stage automated analysis pipeline for TECAN plate reader data covering "
                     f"{JUE['strains']} bacterial strains across {JUE['groups']} experimental groups, assessing pesticide "
                     f"bioremediation potential.",
-                    "Implemented modified Gompertz growth modeling, Haldane substrate inhibition kinetics, a HistGBT classifier "
-                    "for automated curve quality screening, and Bayesian hierarchical modeling with bootstrap confidence "
-                    f"intervals; trained the curve-quality classifier on {JUE['train_synthetic']} synthetic and "
-                    f"{JUE['train_real']} audited real curves, then validated it against an independent "
-                    f"{JUE['validation_curves']}-curve synthetic suite at {JUE['validation_accuracy']} accuracy.",
+                    "Implemented modified Gompertz growth modeling, Haldane substrate inhibition kinetics, automated curve "
+                    "quality screening, and Bayesian hierarchical modeling with bootstrap confidence "
+                    f"intervals; the curve grader is {JUE['validation_accuracy']} correct on the "
+                    f"{JUE['decidable_curves']} decidable curves of a {JUE['validation_curves']}-curve synthetic benchmark.",
                 ],
             },
             {
@@ -233,7 +232,7 @@ SECTIONS = [
                 "title": "VHF Wildlife Tag Detection System",
                 "meta": "2024 – Present",
                 "bullets": [
-                    f"Raspberry Pi 5, RTL-SDR Blog V4 and SIM7028 NB-IoT receiver with adaptive pulse detection, "
+                    f"Low-cost Raspberry Pi 5, RTL-SDR Blog V4 and SIM7028 NB-IoT receiver ({RELAY['core_cost']} in core electronics) with adaptive pulse detection, "
                     f"boot-time gain calibration, autonomous logging and cellular relay. Rewrote the detector in 2026: in "
                     f"simulated noise it confirms a tag at {RELAY['snr']} signal to noise, {RELAY['gain_db']} fainter "
                     f"than the first version.",
@@ -254,6 +253,7 @@ SECTIONS = [
         [
             {
                 "bullets": [
+                    "Sambold, D. Contribution-level licensing for the FathomNet Database. MBARI Summer Intern Papers, 2026.",
                     "Sambold, D., & Gardner, L. Effects of Stocking Density on Gonad Development and Survival in Purple Sea "
                     "Urchin (Strongylocentrotus purpuratus) Aquaculture. In prep.",
                     "Sambold, D., & Gardner, L. Examining Finishing Feed Applications for Purple Urchin "

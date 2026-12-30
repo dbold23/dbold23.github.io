@@ -18,7 +18,7 @@ const SPECIES = [
     featured: ['Cruise', 'Feeding', 'Turn'], names: { Cruise: 'Swim', Feeding: 'Filter feed' },
     more: { href: '../whale-shark/', text: 'See inside' } },
   { key: 'white-shark', name: 'White shark', sci: 'Carcharodon carcharias',
-    featured: ['swim_thunniform', 'burst', 'side_roll'] },
+    featured: ['swim_thunniform', 'head_shake', 'side_roll'] },
   { key: 'scalloped-hammerhead', name: 'Scalloped hammerhead', sci: 'Sphyrna lewini',
     featured: ['swim_subcarangiform', 'head_shake', 'corkscrew_left'] },
   { key: 'bat-ray', name: 'Bat ray', sci: 'Myliobatis californica',
@@ -26,7 +26,7 @@ const SPECIES = [
   { key: 'leopard-shark', name: 'Leopard shark', sci: 'Triakis semifasciata',
     featured: ['swim_subcarangiform', 'turn_left', 'sharp_turn_left'] },
   { key: 'blacktip-shark', name: 'Blacktip shark', sci: 'Carcharhinus limbatus',
-    featured: ['swim_carangiform', 'burst', 'sharp_turn_left'] },
+    featured: ['swim_carangiform', 'burst', 'turn_left'] },
 ];
 
 // Layer clips are additive pieces (eyes, a jaw) meant to sit on top of

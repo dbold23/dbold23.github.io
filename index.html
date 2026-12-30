@@ -1353,6 +1353,11 @@
                         <img src="assets/icon-sharkscar.png" alt="Shark Scar Annotator" width="128" height="128" loading="lazy" decoding="async">
                         <span class="desktop-icon-label">Scar Annotator</span>
                     </div>
+                    <!-- Elasmo Viewer - the lab's rigged animals in 3D -->
+                    <div class="desktop-icon" data-app="elasmo">
+                        <img src="assets/icon-elasmo.png" alt="Elasmo Viewer" width="128" height="128" loading="lazy" decoding="async">
+                        <span class="desktop-icon-label">Elasmo Viewer</span>
+                    </div>
                     <!-- The CV, sitting on the desktop as the document it is.
                          Opens the same resume panel the nav's CV button does. -->
                     <div class="desktop-icon desktop-file" data-cv="true">
@@ -1619,23 +1624,10 @@
                             <div class="tree-connector">│&nbsp;&nbsp;&nbsp;├──</div>
                             <button class="file-toggle">
                                 <span class="file-name">shark-rigs.glb</span>
-                                <span class="file-desc">8 rigged species</span>
+                                <span class="file-desc">7 rigged species</span>
                             </button>
                             <div class="file-content">
-                                <div class="elasmo-viewer" id="elasmo-viewer">
-                                    <div class="ev-stage">
-                                        <canvas class="ev-canvas" aria-label="Interactive 3D model of the selected species"></canvas>
-                                        <div class="ev-loading" aria-live="polite">Loading model…</div>
-                                        <div class="ev-title">
-                                            <strong class="ev-name">Whale shark</strong>
-                                            <em class="ev-sci">Rhincodon typus</em>
-                                        </div>
-                                        <button class="ev-next" type="button" aria-label="Next species">Next <span aria-hidden="true">›</span></button>
-                                    </div>
-                                    <div class="ev-species" role="tablist" aria-label="Species"></div>
-                                    <div class="ev-clips" aria-label="Behaviours"></div>
-                                </div>
-                                <p class="ev-note">Built with the Jorgensen Lab. Each animal is a rigged 3D model, animated from published behaviour studies; most motions are modelled, not measured. The white shark uses the <a href="https://sketchfab.com/DigitalLife3D">DigitalLife3D</a> Model 92A scan (CC BY-NC 4.0); several others, the whale shark included, began as image-to-3D meshes from <a href="https://www.meshy.ai">Meshy</a>. The whale shark is shaped from photos and published measurements, and opens up to show its skeleton, muscles and organs. Drag to orbit, scroll or pinch to zoom.</p>
+                                <p><a href="elasmo/index.html" data-open-app="elasmo">&rarr; open Elasmo Viewer.app</a></p>
                             </div>
                         </div>
                         <!-- Relay Station (nested sub-folder) -->

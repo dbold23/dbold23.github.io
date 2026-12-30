@@ -573,6 +573,7 @@ function makeDraggable(el, handle) {
 const APP_WINDOWS = {
   relay: { title: 'RelayStation Central', src: 'demos/relaystation/index.html', w: 1160, h: 720 },
   scar:  { title: 'Shark Scar Annotator', src: 'demos/sharkscar.html',    w: 1180, h: 720 },
+  elasmo: { title: 'Elasmo Viewer', src: 'elasmo/index.html', w: 1160, h: 760 },
   terramesh: { title: 'TerraMesh', src: 'demos/terramesh/index.html', w: 1160, h: 760 },
 };
 
@@ -789,6 +790,7 @@ const DOCK_APPS = [
   { id: 'finder',    label: 'Finder',           icon: 'assets/icon-finder.svg',        action: 'focus-terminal' },
   { id: 'relay',     label: 'RelayStation',     icon: 'assets/icon-relaystation.png',  app: 'relay' },
   { id: 'scar',      label: 'Scar Annotator',   icon: 'assets/icon-sharkscar.png',     app: 'scar' },
+  { id: 'elasmo',    label: 'Elasmo Viewer',    icon: 'assets/icon-elasmo.png',        app: 'elasmo' },
   { id: 'terramesh', label: 'TerraMesh',        icon: 'assets/icon-terramesh.png',     app: 'terramesh' },
   { sep: true },
   { id: 'jorgensen', label: 'Jorgensen Lab',    icon: 'assets/jorgensen-lab-logo.avif', target: '#folder-jorgensen', tile: true },

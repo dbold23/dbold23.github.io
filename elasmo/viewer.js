@@ -1,14 +1,14 @@
 // ============================================
-// shark-rigs.glb: the Jorgensen Lab model gallery
+// Elasmo Viewer: the Jorgensen Lab's rigged animals
 // ============================================
 //
 // One viewer for every rigged animal out of the lab's elasmo pipeline. Pick a
-// species, pick a behaviour, orbit it. Nothing loads until the file is opened
-// in the Technology tree, and it only renders while it is on screen.
+// species, pick a behaviour, orbit it. Its own page, opened as an app on the
+// Technology desktop and phone; ?animal=<key> opens one straight away.
 
-import { prefersReducedMotion } from './utils.js';
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DIR = 'assets/models/elasmo/';
+const DIR = '../assets/models/elasmo/';
 
 // Three behaviours each: the ones that show how that animal moves. Calm, smooth
 // clips only, no biting and none of the big dramatic set pieces.
@@ -17,7 +17,7 @@ const DIR = 'assets/models/elasmo/';
 const SPECIES = [
   { key: 'whale-shark', name: 'Whale shark', sci: 'Rhincodon typus', scale: 0.8,
     featured: ['Cruise', 'Feeding', 'Turn'], names: { Cruise: 'Swim', Feeding: 'Filter feed' },
-    more: { href: 'whale-shark/', text: 'See inside' } },
+    more: { href: '../whale-shark/', text: 'See inside' } },
   { key: 'white-shark', name: 'White shark', sci: 'Carcharodon carcharias',
     featured: ['swim_thunniform', 'burst', 'side_roll'] },
   { key: 'scalloped-hammerhead', name: 'Scalloped hammerhead', sci: 'Sphyrna lewini',
@@ -28,8 +28,6 @@ const SPECIES = [
     featured: ['swim_subcarangiform', 'glide', 'turn_left'] },
   { key: 'blacktip-shark', name: 'Blacktip shark', sci: 'Carcharhinus limbatus',
     featured: ['swim_carangiform', 'burst', 'ascent'] },
-  { key: 'round-stingray', name: 'Round stingray', sci: 'Urobatis halleri',
-    featured: ['swim_undulatory', 'glide', 'bury'] },
   { key: 'pycnopodia', name: 'Sunflower sea star', sci: 'Pycnopodia helianthoides',
     featured: ['crawl', 'arm_raise', 'righting'] },
 ];
@@ -38,7 +36,10 @@ const SPECIES = [
 // another clip; on their own they show a still animal
 const HIDE = /^layer_|\+|^eyes$/;
 
-const label = (n) => n.replace(/^swim_.*/, 'swim').replace(/_/g, ' ').replace(/\b(left|right)\b/, '($1)');
+const label = (n) => {
+  const t = n.replace(/^swim_.*/, 'swim').replace(/_/g, ' ').replace(/ (left|right)$/, '');
+  return t[0].toUpperCase() + t.slice(1);
+};
 
 let THREE = null;
 let GLTFLoader = null;
@@ -128,6 +129,8 @@ if (root) {
   function resize() {
     if (!renderer) return;
     const w = canvas.clientWidth || 600;
+    // A tall phone screen: step back so the whole animal still fits across
+    camera.fov = w < (canvas.clientHeight || 380) ? 50 : 32;
     const h = canvas.clientHeight || 380;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -285,7 +288,7 @@ if (root) {
   new IntersectionObserver((entries) => {
     visible = entries.some((e) => e.isIntersecting);
     if (!visible) return;
-    if (!current && token === 0) select(0);
+    if (!current && token === 0) select(Math.max(0, SPECIES.findIndex((s) => s.key === new URLSearchParams(location.search).get('animal'))));
     if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
   }, { threshold: 0.05 }).observe(canvas);
 }

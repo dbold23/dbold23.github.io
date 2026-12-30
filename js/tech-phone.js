@@ -8,6 +8,7 @@ const APPS = [
   { id: 'terramesh', label: 'TerraMesh',      icon: 'assets/icon-terramesh.png' },
   { id: 'relay',     label: 'RelayStation',   icon: 'assets/icon-relaystation.png' },
   { id: 'scar',      label: 'Scar Annotator', icon: 'assets/icon-sharkscar.png' },
+  { id: 'elasmo',    label: 'Elasmo Viewer',  icon: 'assets/icon-elasmo.png' },
   { id: 'projects',  label: 'Projects',       term: true },
   { id: 'jorgensen', label: 'Jorgensen Lab',  icon: 'assets/jorgensen-lab-logo.avif', tile: true, folder: true },
   { id: 'jue',       label: 'Jue Lab',        icon: 'assets/jue-lab-logo.avif', tile: true, folder: true },
